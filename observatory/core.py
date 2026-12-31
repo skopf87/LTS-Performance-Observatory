@@ -152,12 +152,15 @@ def snapshot(db):
     accepted_proofs=[r for r in revisions if r['verdict']=='accepted']
     # Only match a merge if PR, exact head and path all agree; never match by title/path alone.
     indexed={(e['payload'].get('pr'),e['payload'].get('head'),e['payload'].get('path')):e for e in pubs if e['payload'].get('pr') and sha(e['payload'].get('head'))}
+    created_index={}
+    for e in checks:
+        p=e['payload']
+        if p.get('created_at'):created_index.setdefault((p.get('pr'),p.get('head')),p['created_at'])
     links=[]
     for r in accepted_proofs:
         e=indexed.get((r['pr'],r['head'],r['path']))
         if not e or epoch(e['ts'])<epoch(r['accepted_at']): continue
-        first=next((x for x in checks if x['payload'].get('pr')==r['pr'] and x['payload'].get('head')==r['head'] and x['payload'].get('created_at')),None)
-        created=first['payload']['created_at'] if first else e['payload'].get('created_at')
+        created=created_index.get((r['pr'],r['head'])) or e['payload'].get('created_at')
         links.append({'pr':r['pr'],'path':r['path'],'head':r['head'],'accepted_at':r['accepted_at'],'published_at':e['ts'],'created_at':created,'accept_to_merge_s':round(epoch(e['ts'])-epoch(r['accepted_at']),3),'submit_to_accept_s':round(epoch(r['accepted_at'])-epoch(created),3) if created else None,'submit_to_merge_s':round(epoch(e['ts'])-epoch(created),3) if created else None})
     # Observed hourly coverage is not a completeness assertion. Keep distinct
     # raw verdict events separate from proof-identified accepted revisions.

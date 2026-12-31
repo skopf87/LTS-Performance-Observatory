@@ -118,7 +118,7 @@ def publication_scan(db,c,cutoff):
         tip=c.get(BASE+'/commits/main',{'per_page':100,'page':1})
         head=tip.get('sha')
         if not sha(head):raise ValueError('invalid main tip')
-        if not state.get('backfill_next'):
+        if not state.get('last_tip'):
             state['backfill_next']=head
             state['last_tip']=head
         # Continue a previous catch-up if one is incomplete. Keep its target.
@@ -201,6 +201,8 @@ def detail_export(db,dest,cutoff):
     s=snapshot(small);small.close()
     s['scope']['reason']+=' Recent detail view: at most 3,500 check and publication observations each, 800 CI jobs; use History for daily aggregates.'
     s['scope']['detail_cutoff']=cutoff
+    for e in s['checks']:
+        if isinstance(e['payload'].get('reason'),str):e['payload']['reason']=e['payload']['reason'][:300]
     template=(ROOT/'dashboard/template.html').read_text().replace('Historical pilot 0.2','Historical and incremental telemetry').replace('Snapshot generated locally.','Snapshot generated from bounded upstream collection.')
     raw=json.dumps(s,ensure_ascii=False,allow_nan=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
     (dest/'index.html').write_text(template.replace('/*__SNAPSHOT__*/null',raw))
@@ -214,7 +216,7 @@ def collect(state,dest):
     today=dt.datetime.now(UTC).date();calendar=datekeys(today);days=meta(db,'phase9_days',{})
     first=not days
     recent=calendar[:7] if first else calendar[:2]
-    older=[d for d in calendar[2:] if any(not days.get(f'{d}:{l}',{}).get('listed_at') for l in LANES)]
+    older=[d for d in calendar[2:] if any(not days.get(f'{d}:{l}',{}).get('listed_at') or days.get(f'{d}:{l}',{}).get('sample_status') in ('metadata only','partial','unavailable') for l in LANES)]
     selected=list(dict.fromkeys(recent+([] if first else older[:2])))
     token=os.getenv('LTS_READ_TOKEN') or os.getenv('GITHUB_TOKEN')
     c=Client(140 if token else 48,token=token);c.token=token
@@ -222,13 +224,13 @@ def collect(state,dest):
     for day in selected:
         for lane in LANES:
             scan_day(db,c,day,lane,refresh=day in calendar[:2],with_samples=False)
+    marker_scan(db,c)
+    cutoff=calendar[-1]+'T00:00:00Z'
+    publication_scan(db,c,cutoff)
     for day in selected:
         for lane in LANES:
             if c.remaining<10:break
             scan_day(db,c,day,lane,refresh=day in calendar[:2],with_samples=True)
-    marker_scan(db,c)
-    cutoff=calendar[-1]+'T00:00:00Z'
-    publication_scan(db,c,cutoff)
     # Enrich a few observed accepted revisions with exact merge evidence.
     for r in db.execute("SELECT payload FROM events WHERE category='check' ORDER BY ts DESC LIMIT 100"):
         if c.remaining<8:break

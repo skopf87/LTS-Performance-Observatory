@@ -8,9 +8,11 @@ on:
       - observatory/result_ingest.py
       - observatory/site_publish.py
       - observatory/performance_page.py
+      - observatory/telemetry.py
+      - observatory/history_page.py
       - .github/workflows/pages.yml
   workflow_run:
-    workflows: ["Phase 8 combined component benchmark", "Phase 8 real Lean workload matrix", "Real Lean Formal Conjectures Mathlib benchmarks", "Group and combined receipt benchmarks", "Duplicate preparation and fetch slicing"]
+    workflows: ["Refresh upstream telemetry", "Phase 8 combined component benchmark", "Phase 8 real Lean workload matrix", "Real Lean Formal Conjectures Mathlib benchmarks", "Group and combined receipt benchmarks", "Duplicate preparation and fetch slicing"]
     types: [completed]
     branches: [main]
 permissions:
@@ -38,6 +40,19 @@ jobs:
         run: |
           python -m observatory.result_ingest || test -s dashboard/results.html
           test -s dashboard/benchmark-results.json
+      - name: Restore newest public telemetry snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p telemetry-latest
+          run=$(gh run list --workflow phase9.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$run" ]; then
+            gh run download "$run" --name telemetry-public --dir telemetry-latest
+            python -m observatory.site_publish telemetry
+          else
+            python -c "from observatory.telemetry import fallback,ROOT; fallback(ROOT/'dashboard')"
+          fi
       - name: Assemble and validate public site
         id: assemble
         run: |

@@ -6,9 +6,9 @@ from urllib.request import urlopen,Request
 import json,os,re,shutil,subprocess,sys,time,html
 
 ROOT=Path(__file__).resolve().parents[1]
-PAGES=('index.html','performance.html','benchmarks.html','results.html')
-FILES=(*PAGES,'benchmark-results.json','snapshot.json','site.css')
-NAV=(('index.html','Overview'),('performance.html','PR performance'),('results.html','Raw benchmark reports'),('benchmarks.html','PR inventory'),('https://github.com/skopf87/LTS-Performance-Observatory','Source & methodology'))
+PAGES=('index.html','history.html','performance.html','benchmarks.html','results.html')
+FILES=(*PAGES,'benchmark-results.json','snapshot.json','history.json','site.css')
+NAV=(('index.html','Overview'),('history.html','History (7 / 30 days)'),('performance.html','PR performance'),('results.html','Raw benchmark reports'),('benchmarks.html','PR inventory'),('https://github.com/skopf87/LTS-Performance-Observatory','Source & methodology'))
 
 class Links(HTMLParser):
     def __init__(self):
@@ -56,7 +56,7 @@ def build():
     for name in PAGES:
         p=dest/name;p.write_text(decorate(p.read_text(),name,revision))
     report=local_check(dest)
-    for name in ('snapshot.json','benchmark-results.json'):
+    for name in ('snapshot.json','benchmark-results.json','history.json'):
         json.loads((dest/name).read_text())
     print(json.dumps({'revision':revision,**report}))
 
@@ -86,5 +86,14 @@ def live():
             if attempt<7:time.sleep(10)
     raise RuntimeError('Live check did not confirm the deployment: '+str(last))
 
+def telemetry():
+    src=ROOT/'telemetry-latest'
+    for name in ('index.html','snapshot.json','history.html','history.json'):
+        p=src/name
+        if not p.is_file() or p.is_symlink() or p.stat().st_size>8*1024*1024:raise ValueError('invalid telemetry file: '+name)
+        if name.endswith('.json'):json.loads(p.read_text())
+        shutil.copyfile(p,ROOT/'dashboard'/name)
+    print('Restored latest successful telemetry artifact')
+
 if __name__=='__main__':
-    {'build':build,'live':live}[sys.argv[1]]()
+    {'build':build,'live':live,'telemetry':telemetry}[sys.argv[1]]()

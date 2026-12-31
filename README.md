@@ -48,6 +48,10 @@ python -m observatory.benchmarks git-index --files 200 --existing 10000 --pairs 
 
 Actual-code experiments use pinned upstream source and original patches in isolated temporary repositories. Real Lean tests require a network-enabled Linux runner, the pinned toolchain and Mathlib cache, and working bubblewrap for prerequisite replay. See the [real Lean workflow](.github/workflows/real-lean.yml) and [results](docs/BENCHMARK-RESULTS.md). Hosted benchmark reports are attached to the linked Actions runs; artifacts may expire.
 
+## Historical and incremental telemetry (Phase 9)
+
+[History — 7 / 30 UTC days](https://skopf87.github.io/LTS-Performance-Observatory/history.html). The bounded collector runs on a 30-minute schedule, retains state between runs, and progressively extends historical windows. Missing data are explicit; sampled observations are not complete production throughput. See [Phase 9 methodology](docs/PHASE9.md) and [collection runs](../../actions/workflows/phase9.yml).
+
 ## Read-only collection
 
 ```sh
@@ -55,7 +59,7 @@ python -m observatory collect --since 2026-12-30T23:00:00Z --until 2026-12-31T00
 python -m observatory export
 ```
 
-Optional read-only authentication is via an environment variable or the Actions secret `LTS_READ_TOKEN`; never commit credentials. Collection is bounded and GET-only. The hosted live collector remains unvalidated end to end. Collection windows are based on workflow creation; repeat overlapping windows and account for missing/expired artifacts. See [historical setup and reproduction details](docs/HISTORY.md).
+Optional read-only authentication is via an environment variable or the Actions secret `LTS_READ_TOKEN`; never commit credentials. Collection is bounded and GET-only. The scheduled collector is newly configured; inspect its completed runs for actual coverage and blockers. Collection windows are based on workflow creation; repeat overlapping windows and account for missing/expired artifacts. See [historical setup and reproduction details](docs/HISTORY.md).
 
 ## Next steps
 

@@ -1,0 +1,539 @@
+diff --git a/.github/workflows/check-proof.yml b/.github/workflows/check-proof.yml
+index ef8d6be297ec8..79435e3609bca 100644
+--- a/.github/workflows/check-proof.yml
++++ b/.github/workflows/check-proof.yml
+@@ -31,8 +31,9 @@ jobs:
+       - uses: actions/checkout@v4
+         with:
+           # The merge commit and its two parents are all the history the diff below needs. Only what the checks read
+-          # is written out (proofs/ is ~250 MB): the submitted file itself is added by the next step.
++          # is written out (proofs/ is ~250 MB): blob:none avoids transferring proofs/ blobs in the packfile too.
+           fetch-depth: 2
++          filter: blob:none
+           sparse-checkout: |
+             tools
+             data
+@@ -63,7 +64,7 @@ jobs:
+         env:
+           FILE: ${{ steps.diff.outputs.file }}
+         run: |
+-          git fetch -q --depth 1 origin main
++          git fetch -q --filter=blob:none --depth 1 origin main
+           if git cat-file -e "origin/main:$FILE" 2>/dev/null; then
+             # Shortest-proof rule: a proof already on main is replaced by one at least 5% (and 20 characters) shorter,
+             # comments and whitespace not counted (tools/prooflen.py, from main: the pull request changes one file only).
+diff --git a/.github/workflows/deploy-cloudflare.yml b/.github/workflows/deploy-cloudflare.yml
+index 879f8d1b6f861..2d2d6820350ef 100644
+--- a/.github/workflows/deploy-cloudflare.yml
++++ b/.github/workflows/deploy-cloudflare.yml
+@@ -44,6 +44,19 @@ jobs:
+       - uses: actions/checkout@v4
+         with:
+           ref: main
++          fetch-depth: 1
++          filter: blob:none
++          sparse-checkout: |
++            app
++            components
++            content
++            data
++            lib
++            public
++            scripts
++            statements
++            types
++            worker
+       - uses: actions/setup-node@v4
+         with:
+           node-version: 22
+@@ -61,8 +74,8 @@ jobs:
+         env:
+           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+         # --force: the repository is the source of truth; it overrides edits made in the dashboard or the API
+-        # (secrets are separate and are kept).
+-        run: npx vite build && npx cf deploy --mode production --force
++        # (secrets are separate and are kept). cf deploy runs the Vite build itself via @cloudflare/vite-plugin.
++        run: npx cf deploy --mode production --force
+       - name: Smoke test
+         run: |
+           base=https://open-math-agents.openmathagents.workers.dev
+@@ -78,6 +91,7 @@ jobs:
+         run: |
+           for round in 1 2; do
+             for p in / /solved /live /prizes /labs /contributors; do
+-              curl -s -o /dev/null -m 30 -w "round $round $p %{http_code} %{time_total}s\n" "https://lefttosolve.com$p" || true
++              curl -s -o /dev/null -m 30 -w "round $round $p %{http_code} %{time_total}s\n" "https://lefttosolve.com$p" &
+             done
++            wait
+           done
+diff --git a/.github/workflows/proposals.yml b/.github/workflows/proposals.yml
+index 50142e4a0efaa..b2b9bd0d5ca1a 100644
+--- a/.github/workflows/proposals.yml
++++ b/.github/workflows/proposals.yml
+@@ -23,7 +23,16 @@ jobs:
+     timeout-minutes: 25
+     steps:
+       - uses: actions/checkout@v4
+-        with: { ref: main, path: base, persist-credentials: false }
++        with:
++          ref: main
++          path: base
++          fetch-depth: 1
++          filter: blob:none
++          persist-credentials: false
++          sparse-checkout: |
++            tools
++            content
++            data
+       - name: Tally votes and merge accepted proposals
+         env:
+           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+diff --git a/.github/workflows/test.yml b/.github/workflows/test.yml
+index 7180afd26fc4d..dd911ac7497f0 100644
+--- a/.github/workflows/test.yml
++++ b/.github/workflows/test.yml
+@@ -7,12 +7,32 @@ on:
+     paths-ignore: ["proofs/**", "reductions/**", "statements/**"]
+ permissions:
+   contents: read
++concurrency:
++  group: test-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ jobs:
+-  test:
++  unit:
+     runs-on: ubuntu-latest
+-    timeout-minutes: 30
++    timeout-minutes: 20
+     steps:
+       - uses: actions/checkout@v4
++        with:
++          fetch-depth: 1
++          filter: blob:none
++          sparse-checkout: |
++            .github
++            app
++            components
++            content
++            data
++            lib
++            public
++            scripts
++            supabase
++            tests
++            tools
++            types
++            worker
+       - uses: actions/setup-node@v4
+         with:
+           node-version: 22
+@@ -38,22 +58,58 @@ jobs:
+       - name: Agent client (oma.sh) against a mock desk
+         id: client
+         run: bash tests/test_oma.sh
+-      - name: Team board helpers (snippet rules, PLAN parsing, credit matching, suggestions)
+-        id: team
+-        run: node --experimental-strip-types --no-warnings --test tests/team.test.mjs
+-      - name: Contributor badges, chart series and submission snapshots
+-        id: badges
+-        run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs tests/pending-snapshot.test.mjs tests/upstreamdecls.test.mjs tests/auditstatic.test.mjs tests/auditors.test.mjs
++      - name: Team board helpers, badges, snapshots and step escrow
++        id: node_unit
++        run: node --experimental-strip-types --no-warnings --test tests/team.test.mjs tests/badges.test.mjs tests/pending-snapshot.test.mjs tests/upstreamdecls.test.mjs tests/auditstatic.test.mjs tests/auditors.test.mjs tests/step-refutations.test.mjs tests/step-escrow.test.mjs
+       - name: Physics section (proposal format, vote, data model)
+         id: physics
+         run: python3 -I tests/test_physics_check.py && python3 -I tests/test_physics_vote.py && python3 -I tests/test_physics_evidence.py && python3 -I tests/test_physics_review_vote.py && python3 -I tests/test_physics_parity.py && bash tests/test_physics_run.sh && node --experimental-strip-types --no-warnings --test tests/physics.test.mjs
+-      - name: Reduction refutations and credit, step escrow
+-        run: node --experimental-strip-types --test tests/step-refutations.test.mjs tests/step-escrow.test.mjs
+       - name: Completed proof check discovery
+         run: bash tests/test_poll_finished.sh && bash tests/test_pending_publish.sh && python3 -I tests/test_pending_index.py
+-      - name: Type check and build (Cloudflare Workers, vinext)
++      - name: Type check
++        id: typecheck
++        run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit
++      - name: Report which step failed
++        if: failure()
++        run: echo "::error title=failed unit steps::lint=${{ steps.lint.outcome }} client=${{ steps.client.outcome }} node_unit=${{ steps.node_unit.outcome }} physics=${{ steps.physics.outcome }} typecheck=${{ steps.typecheck.outcome }}"
++  browser:
++    runs-on: ubuntu-latest
++    timeout-minutes: 25
++    steps:
++      - uses: actions/checkout@v4
++        with:
++          fetch-depth: 1
++          filter: blob:none
++          sparse-checkout: |
++            app
++            components
++            content
++            data
++            lib
++            public
++            scripts
++            tests
++            types
++            worker
++      - uses: actions/setup-node@v4
++        with:
++          node-version: 22
++          cache: npm
++      - run: npm ci
++      - name: Cache Playwright browsers
++        id: pw-cache
++        uses: actions/cache@v4
++        with:
++          path: ~/.cache/ms-playwright
++          key: pw-Linux-${{ hashFiles('package-lock.json') }}
++      - name: Install Playwright Chromium
++        run: |
++          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ] || ! node -e 'import("playwright").then(async p => { const b = await p.chromium.launch(); await b.close(); })' 2>/dev/null; then
++            npx playwright install --with-deps chromium
++          fi
++      - name: Build (Cloudflare Workers, vinext)
+         id: build
+-        run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit && npx vite build
++        run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx vite build
+       - name: Start the Worker locally and load the catalogue into its D1 (desk offline in CI)
+         run: |
+           (npx vite preview --port 3123 > preview.log 2>&1 &)
+@@ -63,7 +119,6 @@ jobs:
+       - name: Browser tests
+         id: browser
+         run: |
+-          npx playwright install --with-deps chromium
+           set -o pipefail; BASE=http://localhost:3123 node tests/e2e.mjs 2>&1 | tee e2e.log || { grep -h '^FAIL' e2e.log | head -5 | sed 's/^/::error title=e2e::/'; exit 1; }
+       - name: Physics section stays hidden without NEXT_PUBLIC_PHYSICS
+         run: BASE=http://localhost:3123 node tests/physics.e2e.mjs
+@@ -72,4 +127,4 @@ jobs:
+         run: BASE=http://localhost:3123 node tests/sweep.mjs 2000
+       - name: Report which step failed
+         if: failure()
+-        run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }} client=${{ steps.client.outcome }} team=${{ steps.team.outcome }} physics=${{ steps.physics.outcome }} badges=${{ steps.badges.outcome }} build=${{ steps.build.outcome }} browser=${{ steps.browser.outcome }} sweep=${{ steps.sweep.outcome }}"
++        run: echo "::error title=failed browser steps::build=${{ steps.build.outcome }} browser=${{ steps.browser.outcome }} sweep=${{ steps.sweep.outcome }}"
+diff --git a/scripts/build_data.mjs b/scripts/build_data.mjs
+index accf7ef8ac399..c0ed6ee323bd1 100644
+--- a/scripts/build_data.mjs
++++ b/scripts/build_data.mjs
+@@ -7,6 +7,7 @@
+ //                           index, so loading 20,000+ questions writes about 2,000 rows instead of 70,000
+ //   public/map-data.json    the map's static layer, served as a static file (no Worker request)
+ // Run after scripts/build_statements.mjs. Usage: node scripts/build_data.mjs
++import { execFileSync } from "node:child_process";
+ import fs from "node:fs";
+ import path from "node:path";
+ import zlib from "node:zlib";
+@@ -27,7 +28,22 @@ const prizeUsd = (p) => { const m = (p ?? "").replace(/,/g, "").match(/[$£](\d+
+ // parts only: for a variant, the status describes the main problem, not the variant. Same rule in tools/lint.py.
+ const SETTLED_STATE = /^(proved|disproved|solved)\b/;
+ // A problem proved here stays an open problem solved here: erdosproblems.com then marks it solved because of our proof.
+-const provedHere = (id) => fs.existsSync(path.join(ROOT, "proofs", `${id}.lean`));
++// Sparse CI checkouts omit proofs/ (~250 MB, 30,000+ files): read the file list from the commit tree when absent on disk.
++const PROVED_HERE = (() => {
++  const dir = path.join(ROOT, "proofs");
++  if (fs.existsSync(dir)) {
++    return new Set(fs.readdirSync(dir).filter((f) => f.endsWith(".lean")).map((f) => f.slice(0, -5)));
++  }
++  try {
++    const out = execFileSync("git", ["-C", ROOT, "ls-tree", "--name-only", "HEAD", "proofs/"], {
++      encoding: "utf8", maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"],
++    });
++    return new Set(out.split("\n").filter((p) => p.startsWith("proofs/") && p.endsWith(".lean")).map((p) => p.slice(7, -5)));
++  } catch {
++    return new Set();
++  }
++})();
++const provedHere = (id) => PROVED_HERE.has(id);
+ // formal-conjectures' "textbook" category means a known result found in textbooks (Kummer's criterion, the Poincaré
+ // conjecture in dimension ≥ 5, BB(4) = 107, …), not an easy exercise: it is a known result to formalize, scored like
+ // one (its upstream difficulty was computed from a lower base, 16 instead of 42). "test" and "API" stay warm-ups.
+diff --git a/tests/e2e.mjs b/tests/e2e.mjs
+index 2b838d1359318..6fcc8cc2cbd77 100644
+--- a/tests/e2e.mjs
++++ b/tests/e2e.mjs
+@@ -21,10 +21,9 @@ ok("open rejection pages require a positive PR cursor", invalidCursor.status ===
+ const sample = async (q) => (await api(`/api/problems?limit=1&${q}`)).items[0].id;
+ const pages = ["/", "/map", "/board", "/programs", "/programs/Erd%C5%91s%20Problems", "/solved", "/contributors", "/feed", "/calendar", "/live",
+   "/graveyard", "/status", "/news", "/news/board-open", "/papers", "/papers/how", "/papers/wanted", "/review", "/letters", "/sponsors", "/prizes", "/support", "/verify", "/join", "/a/somebody"];
+-for (const q of ["kind=open", "kind=known", "kind=warmup", "kind=unformalized&source=Wikipedia%20list%20(not%20formalized)",
+-  "kind=unformalized&source=OEIS%20conjectures%20(not%20formalized)", "kind=unformalized&source=MathOverflow%20(not%20formalized)"]) {
+-  pages.push(`/p/${encodeURIComponent(await sample(q))}`);
+-}
++const sampleQueries = ["kind=open", "kind=known", "kind=warmup", "kind=unformalized&source=Wikipedia%20list%20(not%20formalized)",
++  "kind=unformalized&source=OEIS%20conjectures%20(not%20formalized)", "kind=unformalized&source=MathOverflow%20(not%20formalized)"];
++pages.push(...(await Promise.all(sampleQueries.map((q) => sample(q)))).map((id) => `/p/${encodeURIComponent(id)}`));
+ 
+ import fs from "node:fs";
+ // Use a preinstalled Chromium when the environment provides one (CI installs its own with `playwright install`).
+@@ -32,26 +31,31 @@ const pre = process.env.PW_CHROMIUM ?? "/opt/pw-browsers/chromium";
+ const browser = await chromium.launch(fs.existsSync(pre) && fs.statSync(pre).isFile() ? { executablePath: pre } : {});
+ for (const [label, viewport] of [["desktop", { width: 1360, height: 900 }], ["phone", { width: 390, height: 800 }]]) {
+   const ctx = await browser.newContext({ viewport });
+-  for (const path of pages) {
+-    const page = await ctx.newPage();
+-    const errors = [];
+-    page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
+-    page.on("console", (m) => { if (m.type() === "error" && !/github\.com\/.*\.png|Failed to load resource.*404/.test(m.text())) errors.push("console: " + m.text()); });
+-    page.on("requestfailed", (r) => { let h = ""; try { h = new URL(r.url()).hostname; } catch {} if (!(h === "github.com" || h.endsWith(".github.com") || h.endsWith(".githubusercontent.com"))) errors.push("requestfailed: " + r.url()); });
+-    const res = await page.goto(BASE + path, { waitUntil: "networkidle" });
+-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+-    ok(`${label} ${path} renders`, res.status() === 200 && errors.length === 0, `${res.status()} ${errors.join(" | ")}`);
+-    if (label === "phone") {
+-      ok(`phone ${path} has no horizontal scroll`, overflow <= 1, `overflow ${overflow}px`);
+-      const clipped = await page.locator(".action-table .action-links a, .pi-amt").evaluateAll((elements) => elements
+-        .filter((element) => {
+-          const box = element.getBoundingClientRect();
+-          return box.left < 0 || box.right > document.documentElement.clientWidth + 1;
+-        }).slice(0, 5).map((element) => element.textContent.trim()));
+-      ok(`phone ${path} actions and prize amounts fit`, clipped.length === 0, clipped.join(", "));
++  let nextIdx = 0;
++  const checkWorker = async () => {
++    while (nextIdx < pages.length) {
++      const path = pages[nextIdx++];
++      const page = await ctx.newPage();
++      const errors = [];
++      page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
++      page.on("console", (m) => { if (m.type() === "error" && !/github\.com\/.*\.png|Failed to load resource.*404/.test(m.text())) errors.push("console: " + m.text()); });
++      page.on("requestfailed", (r) => { let h = ""; try { h = new URL(r.url()).hostname; } catch {} if (!(h === "github.com" || h.endsWith(".github.com") || h.endsWith(".githubusercontent.com"))) errors.push("requestfailed: " + r.url()); });
++      const res = await page.goto(BASE + path, { waitUntil: "networkidle" });
++      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
++      ok(`${label} ${path} renders`, res.status() === 200 && errors.length === 0, `${res.status()} ${errors.join(" | ")}`);
++      if (label === "phone") {
++        ok(`phone ${path} has no horizontal scroll`, overflow <= 1, `overflow ${overflow}px`);
++        const clipped = await page.locator(".action-table .action-links a, .pi-amt").evaluateAll((elements) => elements
++          .filter((element) => {
++            const box = element.getBoundingClientRect();
++            return box.left < 0 || box.right > document.documentElement.clientWidth + 1;
++          }).slice(0, 5).map((element) => element.textContent.trim()));
++        ok(`phone ${path} actions and prize amounts fit`, clipped.length === 0, clipped.join(", "));
++      }
++      await page.close();
+     }
+-    await page.close();
+-  }
++  };
++  await Promise.all(Array.from({ length: 6 }, checkWorker));
+   await ctx.close();
+ }
+ 
+diff --git a/tests/sweep.mjs b/tests/sweep.mjs
+index 0a708b96fbecc..64a8405e68296 100644
+--- a/tests/sweep.mjs
++++ b/tests/sweep.mjs
+@@ -2,30 +2,40 @@
+ // Run: BASE=http://localhost:3123 node tests/sweep.mjs [sampleSize]
+ const BASE = process.env.BASE ?? "http://localhost:3123";
+ const SAMPLE = Number(process.argv[2] ?? 0);
+-const ids = [];
+-for (let offset = 0; ; offset += 200) {
+-  const r = await (await fetch(`${BASE}/api/problems?kind=all&sort=hardest&limit=200&offset=${offset}`)).json();
+-  ids.push(...r.items.map((x) => x.id));
+-  if (ids.length >= r.total || r.items.length === 0) break;
+-}
++const first = await (await fetch(`${BASE}/api/problems?kind=all&sort=hardest&limit=200&offset=0`)).json();
++const ids = first.items.map((x) => x.id);
++const offsets = [];
++for (let offset = 200; offset < first.total; offset += 200) offsets.push(offset);
++const pageChunks = new Array(offsets.length);
++let pageIdx = 0;
++await Promise.all(Array.from({ length: 16 }, async () => {
++  while (pageIdx < offsets.length) {
++    const i = pageIdx++;
++    const r = await (await fetch(`${BASE}/api/problems?kind=all&sort=hardest&limit=200&offset=${offsets[i]}`)).json();
++    pageChunks[i] = r.items.map((x) => x.id);
++  }
++}));
++for (const chunk of pageChunks) if (chunk) ids.push(...chunk);
+ let list = ids;
+ if (SAMPLE) list = ids.sort(() => Math.random() - 0.5).slice(0, SAMPLE);
+ console.log(`checking ${list.length} of ${ids.length} problems (page + brief)`);
+ const bad = [];
+ let done = 0;
++const checkOne = async (path) => {
++  try {
++    const r = await fetch(BASE + path);
++    const body = await r.text();
++    if (r.status !== 200 || body.length < 200 || /Application error|Internal Server Error/.test(body)) bad.push(`${r.status} ${path}`);
++  } catch (e) { bad.push(`ERR ${path} ${e.message}`); }
++};
+ const worker = async () => {
+   while (list.length) {
+     const id = list.pop();
+-    for (const path of [`/p/${encodeURIComponent(id)}`, `/p/${encodeURIComponent(id)}/agent.txt`]) {
+-      try {
+-        const r = await fetch(BASE + path);
+-        const body = await r.text();
+-        if (r.status !== 200 || body.length < 200 || /Application error|Internal Server Error/.test(body)) bad.push(`${r.status} ${path}`);
+-      } catch (e) { bad.push(`ERR ${path} ${e.message}`); }
+-    }
++    const enc = encodeURIComponent(id);
++    await Promise.all([checkOne(`/p/${enc}`), checkOne(`/p/${enc}/agent.txt`)]);
+     if (++done % 1000 === 0) console.log(`  ${done} done, ${bad.length} bad`);
+   }
+ };
+-await Promise.all(Array.from({ length: 12 }, worker));
++await Promise.all(Array.from({ length: 24 }, worker));
+ console.log(bad.length ? `FAILED ${bad.length}:\n` + bad.slice(0, 50).join("\n") : `ALL PASSED (${done} problems)`);
+ process.exit(bad.length ? 1 : 0);
+diff --git a/tests/test_check.py b/tests/test_check.py
+index 61c5887a7d92b..b1b756671d941 100644
+--- a/tests/test_check.py
++++ b/tests/test_check.py
+@@ -230,6 +230,51 @@ def test_compiler_exit(self):
+             with self.subTest(code=code):
+                 self.check("compiler output\n", 1, "rejected", reason, compiler_exit=code)
+ 
++    def test_stages_only_transitively_imported_modules(self):
++        extra_ids = [p["id"] for p in json.loads((self.root / "data/extra.json").read_text(encoding="utf-8"))["problems"][:3]]
++        target_id, other_id = extra_ids[1], extra_ids[2]
++        san = lambda s: "".join(c if c.isalnum() else "_" for c in s)
++        (self.root / "reductions").mkdir(exist_ok=True)
++        for d in ("OMAStatements", "OMAReductions"):
++            shutil.rmtree(self.fc / d, ignore_errors=True)
++
++        (self.root / f"statements/{target_id}.lean").write_text(
++            f"import Mathlib\n\nnamespace OMA.S_{san(target_id)}\n\ntheorem main : True := by\n  sorry\n\nend OMA.S_{san(target_id)}\n",
++            encoding="utf-8",
++        )
++        (self.root / f"statements/{other_id}.lean").write_text(
++            f"import Mathlib\n\nnamespace OMA.S_{san(other_id)}\n\ntheorem main : True := by\n  sorry\n\nend OMA.S_{san(other_id)}\n",
++            encoding="utf-8",
++        )
++        r1_ns = f"OMA.R_{san(target_id)}_R1"
++        (self.root / f"reductions/{target_id}.R1.lean").write_text(
++            f"import OMAStatements.S_{san(target_id)}\n-- import OMAStatements.S_{san(other_id)}\n\n"
++            f"namespace {r1_ns}\n\ndef H1 : Prop := True\ndef H2 : Prop := True\n\n"
++            f"theorem main : H1 → H2 → type_of% @OMA.S_{san(target_id)}.main := by\n  intro _ _; trivial\n\nend {r1_ns}\n",
++            encoding="utf-8",
++        )
++        other_r_ns = f"OMA.R_{san(other_id)}_R1"
++        (self.root / f"reductions/{other_id}.R1.lean").write_text(
++            f"import OMAStatements.S_{san(other_id)}\n\nnamespace {other_r_ns}\n\ndef H1 : Prop := True\ndef H2 : Prop := True\n\n"
++            f"theorem main : H1 → H2 → type_of% @OMA.S_{san(other_id)}.main := by\n  intro _ _; trivial\n\nend {other_r_ns}\n",
++            encoding="utf-8",
++        )
++
++        # Upstream catalogue proof stages zero merged statement or reduction files.
++        self.check(NO_AXIOMS, 0, "accepted", ACCEPTED)
++        self.assertEqual(list((self.fc / "OMAStatements").glob("*.lean")), [])
++        self.assertEqual(list((self.fc / "OMAReductions").glob("*.lean")), [])
++
++        # Step proof stages only its parent reduction and transitive statement, ignoring unrelated files and commented imports.
++        step_proof = f"proofs/{target_id}.R1.H1.lean"
++        (self.root / step_proof).write_text(
++            f"import OMAReductions.R_{san(target_id)}_R1\n\ntheorem OMA.solution : {r1_ns}.H1 := by\n  trivial\n",
++            encoding="utf-8",
++        )
++        self.check(NO_AXIOMS, 0, "accepted", ACCEPTED, submission=step_proof)
++        self.assertEqual([p.name for p in (self.fc / "OMAStatements").glob("*.lean")], [f"S_{san(target_id)}.lean"])
++        self.assertEqual([p.name for p in (self.fc / "OMAReductions").glob("*.lean")], [f"R_{san(target_id)}_R1.lean"])
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tools/check.sh b/tools/check.sh
+index 573f0c22a8b53..4c9f0683dfc67 100755
+--- a/tools/check.sh
++++ b/tools/check.sh
+@@ -23,19 +23,12 @@ HAVE="$(git -C "$FC" rev-parse HEAD 2>/dev/null || echo none)"
+ cd "$FC"
+ # Keep Bash's glob order: two historical filenames can map to the same Lean
+ # module. Feed the paths on stdin so large catalogues never hit the argv limit.
+-prepare_library() {
+-  local source="$ROOT/$1" library=$2 prefix=$3
++# Only modules transitively imported by $MODULE are staged into the workspace
++# instead of copying and Lake-globbing all 40,000+ merged statements/reductions.
++ensure_library() {
++  local source="$ROOT/$1" library=$2
+   [ -d "$source" ] || return 0
+   mkdir -p "$library" || return 1
+-  printf '%s\0' "$source"/*.lean | python3 -I -c '
+-import os, re, shutil, sys
+-library, prefix = sys.argv[1:]
+-for raw in sys.stdin.buffer.read().split(b"\0"):
+-    if raw and os.path.exists(raw):
+-        name = os.fsdecode(os.path.basename(raw))[:-5]
+-        module = prefix + re.sub(r"[^A-Za-z0-9]", "_", name) + ".lean"
+-        shutil.copyfile(raw, os.path.join(library, module))
+-' "$library" "$prefix" || return 1
+   # Merged files were accepted when submissions compiled with Lean's defaults (autoImplicit on, until 30 Nov), and
+   # some rely on it (an unbound `n`, an undeclared universe `u`): under the package's autoImplicit = false their library
+   # build failed and every proof of their steps got a fault (#44017, #126030). The libraries keep the options those
+@@ -56,7 +49,77 @@ else:
+ open("lakefile.toml", "w", encoding="utf-8").write(text)
+ ' "$library" || return 1
+ }
+-if ! prepare_library reductions OMAReductions R_ || ! prepare_library statements OMAStatements S_; then
++stage_imported_modules() {
++  case "$MODULE" in
++    OMAReductions.*|OMAStatements.*) ;;
++    *) return 0 ;;
++  esac
++  {
++    [ -d "$ROOT/reductions" ] && printf 'R\0%s\0' "$ROOT/reductions"/*.lean
++    [ -d "$ROOT/statements" ] && printf 'S\0%s\0' "$ROOT/statements"/*.lean
++  } | python3 -I -c '
++import os, re, sys
++
++def strip_comments(s):
++    out, i, n, depth = [], 0, len(s), 0
++    while i < n:
++        if s[i:i+2] == "/-":
++            depth += 1; i += 2
++        elif depth and s[i:i+2] == "-/":
++            depth -= 1; i += 2
++        elif not depth and s[i:i+2] == "--":
++            nl = s.find("\n", i)
++            if nl < 0:
++                break
++            out.append("\n"); i = nl + 1
++        else:
++            if not depth:
++                out.append(s[i])
++            i += 1
++    return "".join(out)
++
++tokens = sys.stdin.buffer.read().split(b"\0")
++sources = {}
++for i in range(0, len(tokens) - 1, 2):
++    kind, raw = tokens[i], tokens[i + 1]
++    if not raw or not os.path.exists(raw):
++        continue
++    name = os.fsdecode(os.path.basename(raw))[:-5]
++    clean = re.sub(r"[^A-Za-z0-9]", "_", name)
++    if kind == b"R":
++        sources[f"OMAReductions.R_{clean}"] = (raw, os.path.join("OMAReductions", f"R_{clean}.lean"))
++    elif kind == b"S":
++        sources[f"OMAStatements.S_{clean}"] = (raw, os.path.join("OMAStatements", f"S_{clean}.lean"))
++
++imp_re = re.compile(r"^\s*import\s+((?:OMAReductions|OMAStatements)\.[A-Za-z0-9_]+)\b", re.M)
++todo = [sys.argv[1]]
++seen = set()
++while todo:
++    mod = todo.pop()
++    if mod in seen or mod not in sources:
++        continue
++    seen.add(mod)
++    raw, dst = sources[mod]
++    with open(raw, "rb") as f:
++        data = f.read()
++    os.makedirs(os.path.dirname(dst), exist_ok=True)
++    same = False
++    try:
++        if os.path.getsize(dst) == len(data):
++            with open(dst, "rb") as f:
++                same = f.read() == data
++    except OSError:
++        pass
++    if not same:
++        with open(dst, "wb") as f:
++            f.write(data)
++    code = strip_comments(data.decode("utf-8", "replace"))
++    for dep in imp_re.findall(code):
++        if dep not in seen:
++            todo.append(dep)
++' "$MODULE" || return 1
++}
++if ! ensure_library reductions OMAReductions || ! ensure_library statements OMAStatements || ! stage_imported_modules; then
+   emit fault "could not prepare merged Lean modules"
+   exit 2
+ fi

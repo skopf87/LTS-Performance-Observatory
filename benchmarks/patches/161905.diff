@@ -1,0 +1,103 @@
+diff --git a/tests/test_batch_prepare.sh b/tests/test_batch_prepare.sh
+index 0bc79270d6919..833616af002ff 100644
+--- a/tests/test_batch_prepare.sh
++++ b/tests/test_batch_prepare.sh
+@@ -14,26 +14,39 @@ long="theorem OMA.solution : P := by
+   $(printf 'have h%d : True := trivial\n  ' $(seq 1 12))exact proof_of_p"
+ printf '%s\n' "$long" > "$WS/proofs/Old.p.lean"
+ g add -A; g commit -qm main; MAIN=$(g rev-parse HEAD)
+-# merge commit of a pull request that writes $2 into proofs/$1.lean (first parent: main)
+-pr() { g checkout -q --detach "$MAIN"; printf '%s\n' "$2" > "$WS/proofs/$1.lean"; g add -A; g commit -qm pr
++# merge commit of a pull request that writes $2 into $1 (first parent: main)
++pr() { g checkout -q --detach "$MAIN"; printf '%s\n' "$2" > "$WS/$1"; g add -A; g commit -qm pr
+        local H; H=$(g rev-parse HEAD); g checkout -q --detach "$MAIN"
+        g merge -q --no-ff --no-edit "$H" >/dev/null; g rev-parse HEAD
+        g checkout -q --detach "$MAIN"; }   # the worker's checkout stays at main
+ fail=0
+ expect() {  # name, merge, "verdict:<substring>" or "sandbox"
+-  local W="$T/w-$1" rc=0; prepare "$W" 1 "$2" || rc=$?
++  local W="$T/w-$1" rc=0 file; prepare "$W" 1 "$2" || rc=$?
+   if [[ $3 == sandbox ]]; then
+-    if [[ $rc == 1 && $(cat "$W/file") == proofs/* ]]; then echo "PASS $1"; else echo "FAIL $1 (rc $rc): $(cat "$W/verdict.json" 2>/dev/null)"; fail=1; fi
+-  elif [[ $rc == 0 ]] && grep -qF -- "${3#verdict:}" "$W/verdict.json"; then echo "PASS $1"
++    file=$(g diff --name-only "$2^1" "$2")
++    if [[ $rc == 1 && -d "$W/out" && $(cat "$W/file") == "$file" && "$W/root/data/.keep" -ef "$WS/data/.keep" ]] &&
++       g show "$2:$file" | cmp -s - "$W/root/$file"; then echo "PASS $1"
++    else echo "FAIL $1 (incomplete sandbox handoff, rc $rc)"; fail=1; fi
++  elif [[ $rc == 0 && ! -e "$W/root" ]] && grep -qF -- "${3#verdict:}" "$W/verdict.json"; then echo "PASS $1"
+   else echo "FAIL $1 (rc $rc): $(cat "$W/verdict.json" 2>/dev/null)"; fail=1; fi
+ }
+ # not shorter (a renamed hypothesis): rejected with the lengths, nothing compiled
+-expect not-shorter "$(pr Old.p "${long//h1/hh}")" 'verdict:"verdict": "rejected", "reason": "already proved: proofs/Old.p.lean is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter'
+-expect not-shorter-lengths "$(pr Old.p "${long//h1/hh}")" 'verdict:(yours: '
++not_shorter=$(pr proofs/Old.p.lean "${long//h1/hh}")
++expect not-shorter "$not_shorter" 'verdict:"verdict": "rejected", "reason": "already proved: proofs/Old.p.lean is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter'
++expect not-shorter-lengths "$not_shorter" 'verdict:(yours: '
+ # clearly shorter: goes on to lint and compile
+-expect shorter "$(pr Old.p "theorem OMA.solution : P := by
++expect shorter "$(pr proofs/Old.p.lean "theorem OMA.solution : P := by
+   exact proof_of_p")" sandbox
+ # a new id is not affected by the rule
+-expect new-id "$(pr New.q "theorem OMA.solution : Q := by
++expect new-id "$(pr proofs/New.q.lean "theorem OMA.solution : Q := by
+   exact proof_of_q")" sandbox
++# Another PR lands the same statement after this PR was filed.
++statement=$(pr statements/New.q.lean "submitted statement")
++expect new-statement "$statement" sandbox
++echo "merged statement" > "$WS/statements/New.q.lean"
++g add statements/New.q.lean; g commit -qm 'land the competing statement'
++expect duplicate-statement "$statement" 'verdict:"verdict": "rejected", "reason": "already on main: statements/New.q.lean'
++# A comparison failure is a checker fault, so the worker can retry it.
++rm "$WS/tools/prooflen.py"
++expect comparison-fault "$not_shorter" 'verdict:"verdict":"fault"'
+ exit $fail
+diff --git a/tools/batch_check.sh b/tools/batch_check.sh
+index cf18cb01ed0fd..931b06b0ce6c7 100755
+--- a/tools/batch_check.sh
++++ b/tools/batch_check.sh
+@@ -38,7 +38,7 @@ log() { echo "$(date -u +%T) $*"; }
+ # verdict already, 1 when the sandbox must decide ($W/file names the file).
+ prepare() {  # $1 work dir, $2 PR, $3 merge commit
+   local W="$1" PR="$2" M="$3" ST F
+-  rm -rf "$W"; mkdir -p "$W/root" "$W/out"
++  rm -rf "$W"; mkdir -p "$W"
+   # Exactly one new file under proofs/, reductions/ or statements/ (check-proof.yml, same texts).
+   git -C "$WS" diff --name-status "$M^1" "$M" > "$W/diff.txt" 2>/dev/null || { echo '{"verdict":"fault","reason":"could not read the pull request diff"}' > "$W/verdict.json"; return 0; }
+   if [ "$(wc -l < "$W/diff.txt")" != "1" ]; then
+@@ -48,17 +48,15 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
+   if ! printf '%s' "$F" | grep -Eq "^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean$" || { [ "$ST" != "A" ] && ! { [ "$ST" = "M" ] && printf '%s' "$F" | grep -q '^proofs/'; }; }; then
+     echo '{"verdict":"rejected","reason":"the one change must be a new file proofs/<id>.lean, reductions/<id>.R<n>.lean or statements/<id>.lean (letters, digits, _ . - only), or a shorter version of a proofs/<id>.lean already on main"}' > "$W/verdict.json"; return 0
+   fi
+-  # The tree the check sees: main as it is now (hard links, read-only in the sandbox) plus the submitted file.
+-  if ! cp -al "$WS/tools" "$WS/data" "$WS/reductions" "$WS/statements" "$W/root/"; then
+-    echo '{"verdict":"fault","reason":"could not prepare the trusted checker tree"}' > "$W/verdict.json"; return 0
+-  fi
+-  mkdir -p "$W/root/$(dirname "$F")"; rm -f "$W/root/$F"
+-  git -C "$WS" show "$M:$F" > "$W/root/$F" 2>/dev/null || { echo '{"verdict":"fault","reason":"could not read the submitted file"}' > "$W/verdict.json"; return 0; }
++  git -C "$WS" show "$M:$F" > "$W/submitted.lean" 2>/dev/null || { echo '{"verdict":"fault","reason":"could not read the submitted file"}' > "$W/verdict.json"; return 0; }
+   # Already on main? (shortest-proof rule for a proof; anything else is turned away)
+   if git -C "$WS" cat-file -e "HEAD:$F" 2>/dev/null; then
+     if printf '%s' "$F" | grep -q '^proofs/'; then
+-      git -C "$WS" show "HEAD:$F" > "$W/old.lean"
+-      local RES NEW OLD; read -r RES NEW OLD < <(python3 -I "$WS/tools/prooflen.py" "$W/old.lean" "$W/root/$F")
++      local RES NEW OLD
++      if ! git -C "$WS" show "HEAD:$F" > "$W/old.lean" ||
++         ! read -r RES NEW OLD < <(python3 -I "$WS/tools/prooflen.py" "$W/old.lean" "$W/submitted.lean"); then
++        echo '{"verdict":"fault","reason":"could not compare proof lengths"}' > "$W/verdict.json"; return 0
++      fi
+       if [ "$RES" != shorter ]; then
+         FILE="$F" NEW="$NEW" OLD="$OLD" OUTF="$W/verdict.json" python3 -I -c 'import json,os; json.dump({"verdict":"rejected","reason":"already proved: "+os.environ["FILE"]+" is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments and spaces not counted (yours: "+os.environ["NEW"]+", current: "+os.environ["OLD"]+"); otherwise take another problem"},open(os.environ["OUTF"],"w"))'
+         return 0
+@@ -68,6 +66,12 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
+       return 0
+     fi
+   fi
++  # Only candidates that need the sandbox pay to hard-link the catalog.
++  if ! mkdir -p "$W/root/$(dirname "$F")" "$W/out" ||
++     ! cp -al "$WS/tools" "$WS/data" "$WS/reductions" "$WS/statements" "$W/root/" ||
++     ! rm -f "$W/root/$F" || ! mv "$W/submitted.lean" "$W/root/$F"; then
++    echo '{"verdict":"fault","reason":"could not prepare the trusted checker tree"}' > "$W/verdict.json"; return 0
++  fi
+   printf '%s' "$F" > "$W/file"
+   return 1
+ }

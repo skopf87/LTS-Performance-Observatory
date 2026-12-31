@@ -1,0 +1,232 @@
+diff --git a/.github/workflows/test.yml b/.github/workflows/test.yml
+index 8869c343ae8a4..558ea24ea566d 100644
+--- a/.github/workflows/test.yml
++++ b/.github/workflows/test.yml
+@@ -64,7 +64,7 @@ jobs:
+       - name: Shortest-proof rule before compiling (prooflen, batch prepare); proofs filed early closed for good
+         run: python3 -I tests/test_prooflen.py && bash tests/test_batch_prepare.sh && python3 -I tests/test_filed_early.py
+       - name: Trusted review queue
+-        run: bash tests/test_merger_pick.sh && bash tests/test_merger_order.sh && bash tests/test_merger_redo.sh && bash tests/test_merger_workers.sh && bash tests/test_merger_batch_dispatch.sh && bash tests/test_merger_slot_sync.sh && bash tests/test_merger_resync.sh && bash tests/test_merger_slot_budget.sh && bash tests/test_merger_badrow.sh && bash tests/test_merger_spool.sh && bash tests/test_batch_census.sh && bash tests/test_batch_pick.sh && bash tests/test_batch_recovery.sh && bash tests/test_batch_lanes.sh && bash tests/test_batch_deadline.sh
++        run: bash tests/test_merger_pick.sh && bash tests/test_merger_order.sh && bash tests/test_merger_redo.sh && bash tests/test_merger_workers.sh && bash tests/test_merger_batch_dispatch.sh && bash tests/test_merger_slot_sync.sh && bash tests/test_merger_resync.sh && bash tests/test_merger_slot_budget.sh && bash tests/test_merger_badrow.sh && bash tests/test_merger_spool.sh && bash tests/test_batch_census.sh && bash tests/test_batch_pick.sh && bash tests/test_batch_recovery.sh && bash tests/test_batch_lanes.sh && bash tests/test_batch_deadline.sh && bash tests/test_batch_slices.sh
+       - name: Agent client (oma.sh) against a mock desk
+         id: client
+         run: bash tests/test_oma.sh
+diff --git a/tests/test_batch_slices.sh b/tests/test_batch_slices.sh
+new file mode 100755
+index 0000000000000..31f64adc30d0e
+--- /dev/null
++++ b/tests/test_batch_slices.sh
+@@ -0,0 +1,121 @@
++#!/usr/bin/env bash
++# tools/batch_check.sh: merge refs are fetched in time slices, so a shard checks what is described so far instead of
++# fetching every unrouted merge ref before its first check (run 46523447540: 32 of 45 minutes on every shard).
++set -euo pipefail
++repo=$(cd "$(dirname "$0")/.." && pwd)
++scratch=$(mktemp -d); trap '[[ -n ${KEEP:-} ]] || rm -rf "$scratch"' EXIT
++export BC="$scratch/bc" WS="$scratch/ws" SHARD=3 SHARDS=64 LANES=2
++mkdir -p "$BC" "$WS"
++sed '/^case "$CMD" in/,$d' "$repo/tools/batch_check.sh" > "$scratch/shard.sh"
++source "$scratch/shard.sh"
++set +u
++
++# ---- fetch_batch_refs: one slice per call --------------------------------------------------------------------------
++# A clock the test owns: every fetch of a chunk takes 85 seconds, as measured against the repository on 30 Nov.
++CLOCK=1000000
++date() { echo "$CLOCK"; }
++git() {
++  case " $* " in
++    *" fetch "*) echo "$*" >> "$scratch/fetches"; CLOCK=$(( CLOCK + 85 )) ;;
++  esac
++  return 0
++}
++oid() { printf 'f%039x' "$1"; }
++: > "$BC/missing.txt"
++for i in $(seq 1 1000); do printf '%s %s %s\n' "$i" "$(oid $((i + 5000)))" "$(oid "$i")" >> "$BC/missing.txt"; done
++BATCH_DEADLINE=$(( CLOCK + 100000 ))
++
++# pilot shard (3 of 64): the first call fetches one chunk and leaves the rest
++: > "$scratch/fetches"; fetch_batch_refs
++[[ $(wc -l < "$scratch/fetches") == 1 ]]
++[[ $(cat "$BC/refs.left") == 600 ]]
++# the oldest and the newest pull requests are in that first chunk, the middle ones are not
++for pr in 1 200 801 1000; do grep -Eq ":refs/oma/m/$pr( |\$)" "$scratch/fetches"; done
++for pr in 201 500 800; do if grep -Eq ":refs/oma/m/$pr( |\$)" "$scratch/fetches"; then echo "#$pr fetched in the first slice" >&2; exit 1; fi; done
++[[ $(tr ' ' '\n' < "$scratch/fetches" | grep -c '^+') == 400 ]]
++
++# a shard outside the pilot fetches everything in one call, as before
++SHARD=4; : > "$scratch/fetches"; fetch_batch_refs
++[[ $(wc -l < "$scratch/fetches") == 3 && ! -e "$BC/refs.left" ]]
++# BATCH_FETCH_SLICE decides for every shard: 0 turns the slices off on a pilot shard, a value turns them on elsewhere
++SHARD=3; BATCH_FETCH_SLICE=0; : > "$scratch/fetches"; fetch_batch_refs
++[[ $(wc -l < "$scratch/fetches") == 3 && ! -e "$BC/refs.left" ]]
++SHARD=4; BATCH_FETCH_SLICE=200; : > "$scratch/fetches"; fetch_batch_refs
++[[ $(wc -l < "$scratch/fetches") == 3 && ! -e "$BC/refs.left" ]]   # 85 + 85 < 200: the third chunk still starts
++BATCH_FETCH_SLICE=100; : > "$scratch/fetches"; fetch_batch_refs
++[[ $(wc -l < "$scratch/fetches") == 2 && $(cat "$BC/refs.left") == 200 ]]
++unset BATCH_FETCH_SLICE; SHARD=3
++# a short list is one fetch and leaves nothing
++head -n 300 "$BC/missing.txt" > "$BC/m300"; cp "$BC/missing.txt" "$BC/all"; cp "$BC/m300" "$BC/missing.txt"
++: > "$scratch/fetches"; fetch_batch_refs
++[[ $(wc -l < "$scratch/fetches") == 1 && ! -e "$BC/refs.left" ]]
++cp "$BC/all" "$BC/missing.txt"
++# the deadline still wins, and a remainder from an earlier call does not outlive it
++echo 600 > "$BC/refs.left"; BATCH_DEADLINE=$(( CLOCK - 1 )); : > "$scratch/fetches"
++fetch_batch_refs > "$scratch/log"
++[[ ! -s "$scratch/fetches" && ! -e "$BC/refs.left" ]]; grep -q "deadline reached, 1000 merge refs left unfetched" "$scratch/log"
++# describe() with nothing new to describe clears a stale remainder (the worker would otherwise spin on it)
++BATCH_DEADLINE=$(( CLOCK + 100000 )); echo 600 > "$BC/refs.left"
++: > "$BC/open.txt"; : > "$BC/rej.tsv"; : > "$BC/meta.tsv"; rm -f "$BC/reviewed.tsv" "$BC/other_routes.tsv"
++describe
++[[ ! -e "$BC/refs.left" ]]
++unset -f date git
++
++# ---- the worker loop: checks start after the first slice and the remaining slices use the time the lanes are busy ---
++# Six pull requests to check; the merge refs come in three slices of two. describe() is the stub: each call "fetches"
++# the next two and leaves a remainder until the third call.
++export GITHUB_RUN_ID=1 GITHUB_RUN_ATTEMPT=1 CHECK_MEM=6G
++rm -rf "$BC"; mkdir -p "$BC" "$WS/.github"
++echo "1 h m" > "$BC/open.txt"
++git() {
++  case "$3" in
++    ls-remote) echo x >> "$BC/listings"; printf '%s\trefs/pull/1/head\n%s\trefs/pull/1/merge\n' "$(printf 'a%039d' 1)" "$(printf 'b%039d' 1)" ;;
++    fetch|checkout) return 0 ;;
++    *) return 1 ;;
++  esac
++}
++sleep() { command sleep 0.02; }
++read_extra_lane() { :; }
++SLICES=0
++describe() {
++  rm -f "$BC/refs.left"
++  SLICES=$(( SLICES + 1 )); echo "$SLICES $(busy)" >> "$BC/slices"
++  if (( SLICES < 3 )); then echo 2 > "$BC/refs.left"; fi
++  echo "$(( SLICES * 2 ))" > "$BC/described"
++  command sleep 0.2   # a slice takes time: the lanes work meanwhile
++}
++pick() {  # hands out pull request n + 1 once the slices so far have described it
++  local have; have=$(cat "$BC/described" 2>/dev/null || echo 0)
++  if (( $1 < have && $1 < 6 )); then printf '%d head%d merge%d\n' "$(( $1 + 1 ))" "$1" "$1"; fi
++}
++prepare() { mkdir -p "$1"; echo "$2" > "$1/pr"; return 1; }
++sandbox() { echo "$(cat "$1/pr") $(cat "$BC/described")" >> "$BC/started"; command sleep 0.3; printf '{"verdict":"accepted"}\n' > "$1/verdict.json"; }
++record() { echo "$2" >> "$BC/recorded"; if [[ $(wc -l < "$BC/recorded") -eq 6 ]]; then touch "$BC/stop"; fi; }
++contended() { return 1; }
++BATCH_DEADLINE=$(( $(command date -u +%s) + 30 ))
++worker > "$scratch/worker.log" 2>&1
++# every pull request was checked once
++sort -n "$BC/recorded" | cmp - <(seq 1 6)
++# the first checks started when only the first slice was in (2 of 6 described), not after the whole backlog
++[[ $(sort -n "$BC/started" | head -1 | awk '{print $2}') == 2 ]]
++# the second and third slices ran while both lanes were busy
++[[ $(awk '$1 > 1 && $2 == 2' "$BC/slices" | wc -l) -ge 1 ]]
++# one listing for the first slice; the slices that followed reused it (the lanes were fed, the listing was fresh)
++[[ $(wc -l < "$BC/listings") -le 3 ]]
++
++# ---- a census gap (degraded mode): an empty pick does not end the worker while merge refs are still to fetch ----------
++rm -rf "$BC"; mkdir -p "$BC/census"; echo "1 h m" > "$BC/open.txt"
++export BATCH_CENSUS="$BC/census"; touch "$BC/census/rejection-gaps.tsv"; unset GH_TOKEN
++SLICES=0
++describe() {  # the first two slices describe nothing that belongs to this shard, the third describes one pull request
++  rm -f "$BC/refs.left"
++  SLICES=$(( SLICES + 1 ))
++  if (( SLICES < 3 )); then echo 2 > "$BC/refs.left"; else echo 1 > "$BC/described"; fi
++}
++pick() { if [[ -e "$BC/described" && $1 == 0 ]]; then echo "7 head merge"; fi; }
++record() { echo "$2" >> "$BC/recorded"; }
++BATCH_DEADLINE=$(( $(command date -u +%s) + 30 ))
++worker > "$scratch/worker2.log" 2>&1
++[[ $(cat "$BC/recorded") == 7 ]] || { cat "$scratch/worker2.log"; exit 1; }
++(( SLICES >= 3 ))
++echo "batch slices: the first check starts after one slice, the rest of the merge refs are fetched while the lanes work: passed."
+diff --git a/tools/batch_check.sh b/tools/batch_check.sh
+index d2d8951188e29..864523c684910 100755
+--- a/tools/batch_check.sh
++++ b/tools/batch_check.sh
+@@ -223,14 +223,29 @@ load_worker_routes() {
+ # Fetch the immutable merge commits from one trusted ls-remote listing. If a
+ # commit is no longer advertised, use the ordinary named-ref reads for that
+ # chunk. describe() always checks what arrived against the original listing.
++# In slices (1 Dec): a shard has to describe every merge ref the census has no route for, its own or not, and it
++# fetched them all before its first check: about 8,000 refs at 85 s per 400, so in run 46523447540 the 16 shards
++# sampled waited 32 of their 45 minutes and checked 8.6 pull requests each. With a slice of 60 seconds a call stops
++# after the chunk that passes it (one chunk today) and leaves the count of what remains in $BC/refs.left; the worker
++# checks what is described so far and comes back for the next slice (see the worker loop). The oldest and the newest
++# pull requests go first, alternately: they are the ones pick() serves. Pilot: one shard in four of the 64
++# (3, 7, ..., 63) has the slice, so that a run compares them with the other 48, which fetch everything at once as
++# before; BATCH_FETCH_SLICE sets the seconds for every shard (0: no slices).
+ fetch_batch_refs() {
+-  local offset spec
++  local offset spec started slice=0
+   local -a refs=() chunk=() named=()
++  if (( SHARDS == 64 && SHARD % 4 == 3 )); then slice=60; fi
++  if [[ ${BATCH_FETCH_SLICE:-} =~ ^[0-9]+$ ]]; then slice=$BATCH_FETCH_SLICE; fi
+   mapfile -t refs < <(awk '$1 ~ /^[0-9]+$/ && length($3) == 40 && $3 ~ /^[0-9a-f]+$/ {
+-    print "+" $3 ":refs/oma/m/" $1
+-  }' "$BC/missing.txt")
++    row[++n] = "+" $3 ":refs/oma/m/" $1
++  } END {i = 1; j = n; while (i <= j) {print row[i]; if (i < j) print row[j]; i++; j--}}' "$BC/missing.txt")
++  rm -f "$BC/refs.left"
++  started=$(date -u +%s)
+   for (( offset=0; offset<${#refs[@]}; offset+=400 )); do
+     if past_deadline; then log "batch: deadline reached, $(( ${#refs[@]} - offset )) merge refs left unfetched"; return 0; fi
++    if (( slice > 0 && offset > 0 && $(date -u +%s) - started >= slice )); then
++      echo "$(( ${#refs[@]} - offset ))" > "$BC/refs.left"; return 0
++    fi
+     chunk=("${refs[@]:offset:400}")
+     if git -C "$WS" fetch -q --no-tags --depth 2 origin "${chunk[@]}" 2>/dev/null; then continue; fi
+     named=()
+@@ -261,6 +276,8 @@ retry_batch_diffs() {
+ # describe(): for each open pull request's merge commit not described yet, one line of meta.tsv:
+ # merge, head, head commit time, number of changed paths, the path (when there is one), touches proofs/reductions/statements
+ describe() {
++  # set again by fetch_batch_refs when this call leaves merge refs for the next one
++  rm -f "$BC/refs.left"
+   # pick() already skips these exact PR + head pairs. Exclude them before
+   # every shard fetches their merge commits. Keep open.txt intact for
+   # publication, and leave historical batch receipts to the recovery rules.
+@@ -466,7 +483,7 @@ gap_head_eligible() {  # PR number, exact head
+ worker() {
+   declare -A LANE_ITEM=() LANE_PID=() LANE_T0=()
+   local LAST_MAIN=0 LAST_REFS=0 EXTRA_UNTIL=0 L PICKS=0 active occupied
+-  local receipt_refresh_at=0 degraded=0 probes_left=0
++  local receipt_refresh_at=0 degraded=0 probes_left=0 FED=0
+   if [[ -e "${BATCH_CENSUS:-/mnt/oma/census}/rejection-gaps.tsv" ]]; then
+     degraded=1
+     # Four lookups per shard per wave bound the extra load on GitHub. After them the shard goes on checking without a
+@@ -522,6 +539,8 @@ worker() {
+     occupied=$(busy)
+     if (( occupied >= LANES )); then
+       if (( occupied == LANES )) && extra_lane_ready "$NOW"; then limit=3
++      # every lane is busy: the wait goes to the next slice of merge refs still to describe (fetch_batch_refs)
++      elif [[ -e "$BC/refs.left" && -s "$BC/open.txt" ]]; then describe; continue
+       else sleep 2; continue; fi
+     fi
+     # main as it is now, at most every 2 minutes, only while no check is being prepared (they read it)
+@@ -529,8 +548,9 @@ worker() {
+       refresh_worker_main || true
+     fi
+     # open pull requests (GitHub keeps refs/pull/<n>/merge only while a pull request is open and mergeable), at most
+-    # every 15 seconds
+-    if [ $(( NOW - LAST_REFS )) -ge 15 ]; then
++    # every 15 seconds. While slices of merge refs are still to fetch and the last pick found a pull request, a free
++    # lane is filled first (the slices go on while the lanes are busy); the listing is then at most 5 minutes old.
++    if [ $(( NOW - LAST_REFS )) -ge 15 ] && { [[ ! -e "$BC/refs.left" ]] || (( ! FED )) || [ $(( NOW - LAST_REFS )) -ge 300 ]; }; then
+       LAST_REFS=$NOW
+       if git -C "$WS" ls-remote origin 'refs/pull/*/head' 'refs/pull/*/merge' > "$BC/refs.txt" 2>/dev/null; then
+         awk '{split($2, a, "/"); if (a[4] == "head") h[a[3]] = $1; else m[a[3]] = $1} END {for (p in m) if (p in h) print p, h[p], m[p]}' \
+@@ -541,9 +561,13 @@ worker() {
+     local PICK P H M
+     PICK=$(pick "$PICKS")
+     if [ -z "$PICK" ]; then
+-      if (( degraded )) && [ "$(busy)" = 0 ]; then break; fi
+-      sleep 5; continue
++      FED=0
++      # nothing described for this shard yet is not the end of its work while merge refs are still to fetch
++      if (( degraded )) && [ "$(busy)" = 0 ] && [[ ! -e "$BC/refs.left" ]]; then break; fi
++      if [[ -e "$BC/refs.left" ]]; then LAST_REFS=0; sleep 2; else sleep 5; fi   # the next slice, without the 15 s wait
++      continue
+     fi
++    FED=1
+     PICKS=$(( PICKS + 1 ))
+     read -r P H M <<< "$PICK"
+     if (( degraded && probes_left == 0 )); then

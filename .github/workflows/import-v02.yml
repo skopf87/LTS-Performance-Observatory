@@ -1,0 +1,56 @@
+name: Import verified v0.2 archive
+on:
+  push:
+    branches: [main]
+    paths: ['LTS-Performance-Observatory-v0.2.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: import-v02
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and unpack the exact release
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib, shutil, zipfile, stat
+          archive = pathlib.Path('LTS-Performance-Observatory-v0.2.zip')
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == 'e2fb715144ac80b30992ed2067a3256526927b5e21d9a35ab1bac55c7314df91', 'Unexpected archive SHA-256'
+          root = pathlib.Path.cwd().resolve()
+          with zipfile.ZipFile(archive) as z:
+              files = [i for i in z.infolist() if not i.is_dir()]
+              assert len(files) == 65 and sum(i.file_size for i in files) < 10_000_000
+              seen = set()
+              for i in files:
+                  p = pathlib.PurePosixPath(i.filename)
+                  assert p.parts[0] == 'LTS-Performance-Observatory' and len(p.parts) > 1
+                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in i.filename
+                  assert '.git' not in p.parts and not stat.S_ISLNK(i.external_attr >> 16)
+                  rel = pathlib.Path(*p.parts[1:])
+                  assert rel not in seen
+                  seen.add(rel)
+                  # GitHub's automatic token may not write workflow files.
+                  # These two files are installed separately via the GitHub API.
+                  if rel.parts[:2] == ('.github', 'workflows'):
+                      assert rel.name in {'collect.yml', 'test.yml'}
+                      assert (root / rel).read_bytes() == z.read(i)
+                      continue
+                  target = root / rel
+                  assert target.resolve().is_relative_to(root)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  with z.open(i) as src, target.open('wb') as dst:
+                      shutil.copyfileobj(src, dst)
+          PY
+      - name: Commit imported files
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --all
+          git rm -- LTS-Performance-Observatory-v0.2.zip
+          git commit -m 'Import tested LTS Performance Observatory v0.2'
+          git push origin HEAD:main

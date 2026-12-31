@@ -1,0 +1,36 @@
+name: Import benchmark dashboard reports
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - observatory/result_ingest.py
+      - .github/workflows/result-ingest.yml
+  workflow_run:
+    workflows: ["Phase 8 combined component benchmark", "Real Lean Formal Conjectures Mathlib benchmarks", "Group and combined receipt benchmarks", "Duplicate preparation and fetch slicing"]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  import:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Import allowlisted reports
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PHASE8_RUN_ID: ${{ github.event.workflow_run.name == 'Phase 8 combined component benchmark' && github.event.workflow_run.id || '' }}
+        run: python -m observatory.result_ingest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-dashboard
+          path: |
+            dashboard/results.html
+            dashboard/benchmark-results.json

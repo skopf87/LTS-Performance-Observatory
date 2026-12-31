@@ -1,0 +1,22 @@
+name: Phase 8 combined component benchmark
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - observatory/phase8.py
+      - .github/workflows/phase8.yml
+permissions:
+  contents: read
+jobs:
+  combined:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m observatory.phase8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase8-combined
+          path: benchmarks/phase8-combined.json

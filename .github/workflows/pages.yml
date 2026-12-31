@@ -55,6 +55,8 @@ jobs:
                   s,n=re.subn(r'(<main\b[^>]*>)',lambda m:m.group(0)+nav,s,count=1,flags=re.I)
               if not n:
                   s=s.replace('<h1>',nav+'<h1>',1)
+              if '<meta name="color-scheme"' not in s:
+                  s=s.replace('<meta charset="utf-8">','<meta charset="utf-8"><meta name="color-scheme" content="dark">',1)
               p.write_text(s)
           PY
       - uses: actions/upload-pages-artifact@v3

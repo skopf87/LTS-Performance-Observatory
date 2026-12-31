@@ -22,7 +22,7 @@ def audit(pr):
     with tempfile.TemporaryDirectory() as d:
         p=pathlib.Path(d);run(p,['git','init','-q'])
         if pr==344302:
-            paths=['tests/test_prereq_reuse.py','tools/prereq_store.py','tools/prereq_build.sh','tools/proof_checkout.py','tools/check.sh','tools/batch_check.sh','tools/oma_stage.lean','tools/oma_guard.lean','tools/lint.py']
+            paths=['tests/test_prereq_reuse.py','tools/prereq_store.py','tools/prereq_build.sh','tools/proof_checkout.py','tools/check.sh','tools/batch_check.sh','tools/oma_stage.lean','tools/oma_guard.lean','tools/lint.py','tools/batch_pr.sh','tools/site_batch.sh','.github/workflows/batch-check.yml','.github/workflows/batch-pr.yml']
             for path in paths:fetch(p,path)
             result=run(p,['python','-I','tests/test_prereq_reuse.py'],300)
             return {'pr':pr,'baseline':PIN,'evidence':'upstream_mock_correctness','merged':True,'test':result,'real_lean':False}

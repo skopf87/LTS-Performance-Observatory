@@ -1,77 +1,65 @@
 # LTS Performance Observatory
 
-Phase 1–4.5 historical pilot (v0.2). A read-only performance telemetry pipeline and portable HTML dashboard for `lefttosolve2/open-math-agents`.
+Independent, reproducible infrastructure benchmarking and read-only performance telemetry for [Left to Solve / open-math-agents](https://github.com/lefttosolve2/open-math-agents). This is a community research project, not an official service or a production performance guarantee.
 
-## Open the dashboard
+**Latest findings — 31 December 2026.** [Detailed results and limitations](docs/BENCHMARK-RESULTS.md) · [Benchmark workflows](../../actions) · [Roadmap](docs/ROADMAP.md) · [Security and data handling](SECURITY.md)
 
-Open `dashboard/index.html` in a browser. It works offline. The included snapshot contains **14 genuine batch census archives**, **1,554 distinct batch verdict records** from 30 December 2026 UTC, nine selected individual proof checks, 14 proof publications, and 13 CI job observations. This is a deliberately bounded pilot, not a representative sample or a complete view of platform throughput.
+## Highlights
 
-## Run locally
+| Optimization | Independent measurement | Evidence / status |
+|---|---|---|
+| [#329372](https://github.com/lefttosolve2/open-math-agents/pull/329372) Mathlib metadata compaction | 590.75 → 28.51 MB compressed Git metadata (−95.17%) | Real Mathlib; 8,993 Lake jobs up to date; [run](../../actions/runs/52984971249) |
+| [#407911](https://github.com/lefttosolve2/open-math-agents/pull/407911) + [#407913](https://github.com/lefttosolve2/open-math-agents/pull/407913) receipt processing | 9.447 → 0.825 s (−91.29%, 11.45×) | Actual patches, controlled fixture; [run](../../actions/runs/52982482317) |
+| [#344302](https://github.com/lefttosolve2/open-math-agents/pull/344302) prerequisite reuse | 10.508 → 3.340 s dependency build (−68.21%) | Real Lean and kernel replay; [run](../../actions/runs/52984971249) |
+| [#311061](https://github.com/lefttosolve2/open-math-agents/pull/311061) commit graph | Silent no-graph result in shallow Git; alternative 6.486 → 1.676 s | Actual routing differs for older submissions; **not ready**; [diagnostic](../../actions/runs/52978874559), [routing](../../actions/runs/52981757805) |
 
-Python 3.10+ and Git, with no third-party Python packages required. From the project root:
+These are component-level results. Do not sum percentages or extrapolate proofs/hour without workload frequency, overlap, and worker-level evidence.
+
+## Other investigated candidates
+
+| PR | Result | Interpretation |
+|---|---|---|
+| #407911 alone | 14.384 → 0.675 s, −95.31% | Actual isolated receipt-filter code, synthetic input; [run](../../actions/runs/52978114695) (receipt job passed; separate graph job failed) |
+| #401590 group rebase | Integration tests passed; 4.584 → 4.702 s whole suite | Speedup inconclusive; [run](../../actions/runs/52982482317) |
+| #188728 Git index batching | Approximately 99% reduction in large synthetic fixtures | Original patch not independently integrated; [run](../../actions/runs/52974112117) |
+| #162891 selective staging | 10,002 → 2 files; 582 → 579 ms | Existing upstream Lean-parser implementation; runtime inconclusive; [run](../../actions/runs/52984971249) |
+| #161905 early duplicate rejection | 550 → 69 ms, −87.36% | Existing upstream behavior vs reconstructed eager-copy baseline, one duplicate scenario; [run](../../actions/runs/52986340612) |
+| #164271 fetch slicing | 1,700 → 85 simulated seconds until first slice returns | Adapted fetch-function prototype; no network or worker throughput claim; [run](../../actions/runs/52986340612) |
+
+## Dashboard and telemetry
+
+Download or clone this repository and open [dashboard/index.html](dashboard/index.html) in a browser. The HTML works offline; GitHub's file viewer is not a deployed dashboard. [dashboard/benchmarks.html](dashboard/benchmarks.html) is the original static 20-PR inventory, not an automatically refreshed result view.
+
+The historical pilot covers 14 actual census archives, 1,554 distinct batch verdict records, nine selected individual checks, 14 confirmed publications and 13 CI job observations. The window is 30 December 2026 UTC. Coverage is partial: these observations do not establish platform-wide proof rates. See [metric definitions](docs/METRICS.md), [history](docs/HISTORY.md) and [sources](docs/SOURCES.md).
+
+## Reproduce
+
+Python 3.10+ and Git; the local telemetry and synthetic tests require no third-party Python packages.
 
 ```sh
 python -m observatory init
 python -m observatory seed
 python -m observatory export
 python -m unittest discover -s tests -v
+python -m observatory.benchmarks git-index --files 200 --existing 10000 --pairs 10
 ```
 
-The SQLite database is local. Reimporting the seed is idempotent. `export` creates a self-contained HTML dashboard and JSON snapshot. All times are UTC. To isolate experiments, pass `--db path/to/test.sqlite` before the subcommand.
+Actual-code experiments use pinned upstream source and original patches in isolated temporary repositories. Real Lean tests require a network-enabled Linux runner, the pinned toolchain and Mathlib cache, and working bubblewrap for prerequisite replay. See the [real Lean workflow](.github/workflows/real-lean.yml) and [results](docs/BENCHMARK-RESULTS.md). Hosted benchmark reports are attached to the linked Actions runs; artifacts may expire.
 
-## Collect additional public GitHub observations
-
-Use a network-enabled environment. Optionally set a read-only `GITHUB_TOKEN` environment variable; do not commit it. The client uses GET requests only, caps requests and response sizes, does not execute downloaded repository content, and stops on throttling. Start with a narrow window and budget:
+## Read-only collection
 
 ```sh
-python -m observatory collect --since 2026-12-30T23:00:00Z --until 2026-12-31T00:00:00Z --max-requests 80 --workflow check-proof
 python -m observatory collect --since 2026-12-30T23:00:00Z --until 2026-12-31T00:00:00Z --max-requests 80 --workflow batch-check
-python -m observatory collect --since 2026-12-30T10:00:00Z --until 2026-12-30T12:00:00Z --max-requests 80 --workflow test
-python -m observatory collect-pr 417713 417712 417696 --max-requests 30
 python -m observatory export
 ```
 
-`collect` queries workflow creation windows, not exhaustive completion windows; repeat overlapping windows to capture late completions and reruns. Completed imports have checkpoints; expired artifacts, unsupported runs, missing data and request-budget exhaustion are explicitly recorded. The dashboard intentionally does not extrapolate platform-wide hourly rates from partial imports. For genuine deployment, validate the API adapters in a network-enabled environment and reconcile all verifier/publication lanes first.
+Optional read-only authentication is via an environment variable or the Actions secret `LTS_READ_TOKEN`; never commit credentials. Collection is bounded and GET-only. The hosted live collector remains unvalidated end to end. Collection windows are based on workflow creation; repeat overlapping windows and account for missing/expired artifacts. See [historical setup and reproduction details](docs/HISTORY.md).
 
-### Local first-parent publication history
+## Next steps
 
-With a separately obtained local clone of the upstream repository (and the required trees already present):
+1. Reconcile benchmark evidence and automate result ingestion.
+2. Test combined worker workloads and measure real proof throughput, latency percentiles and runner consumption.
+3. Validate hosted cache transfer/restore and prerequisite reuse frequency; adapt fetch slicing only after routing and worker correctness checks.
+4. Publish maintainer-ready reports with exact baseline, raw timings, uncertainty and limitations.
 
-```sh
-python -m observatory import-git --repo-dir /path/to/clone --ref origin/main --since 2026-12-30T00:00:00Z --until 2026-12-31T00:00:00Z --max-commits 10000
-python -m observatory export
-```
-
-The importer does not fetch or change the checkout. It counts proof additions and modifications separately and marks Git committer timestamps as proxies, not observed publication times. It reports incomplete/truncated scans. Keep the upstream clone separate from the observatory. A local Git clone is optional for the PR-based pilot.
-
-## Files
-
-- `observatory/core.py`: SQLite event store, parsers, deduplication, metrics and source reconciliation.
-- `observatory/collector.py`: bounded read-only GitHub REST adapters and local Git importer.
-- `observatory/__main__.py`: command-line interface.
-- `data/pilot.json`, `data/ci_jobs.json`, `data/excerpts/`: reviewed source observations and selected exact proof log lines.
-- `dashboard/template.html`, `dashboard/index.html`, `dashboard/snapshot.json`: dashboard source and offline build.
-- `tests/`: correctness and regression tests.
-- `docs/`: source audit, metric contract, limitations and phase status.
-
-No production files were modified, no upstream pull requests were opened, and no benchmark workloads were run against production. The collector's live REST execution remains unverified because outbound networking was unavailable in the build environment. The GitHub evidence itself was retrieved using the connected GitHub integration. No separate GitHub repository was created in this session.
-
-## v0.2 — 24-hour historical observation and adapter validation
-
-The default seed is now `data/history.json`. It combines 14 actual `bcensus` archives, nine selected successful individual check logs (seven dated December 30 and two from December 29 whose merges occurred on December 30), 14 exact main-merge publication records, and the 13 original infrastructure CI jobs. The dashboard opens on December 30, 2026 UTC. Raw archive digests, trusted workflow identity, original verdict JSONL lines and matching `done.tsv` path excerpts are in `data/history/`; the large original archives are not redistributed. The source artifact inventory is not complete and the extracted data do not establish platform-wide rates. See `docs/HISTORY.md`.
-
-Rebuild the historical seed from its included excerpts:
-
-```sh
-PYTHONPATH=. python data/build_history.py
-python -m observatory --db /tmp/history.sqlite seed
-python -m observatory --db /tmp/history.sqlite export --output /tmp/history.html --json /tmp/history.json
-```
-
-A manually dispatched GitHub Actions workflow (`.github/workflows/collect.yml`) is included for a network-enabled repository. Optionally add an appropriate read-only GitHub token as `LTS_READ_TOKEN`. It reads only upstream, uses explicit bounded collection windows, exports a local database and dashboard as an artifact, and performs no upstream writes. The workflow has not yet been executed on GitHub. Repository creation is unavailable in the current integration; a 404 was returned when looking up the proposed repository. The direct REST adapter remains unverified against the live API from this environment (DNS failure), but real archives and original-format excerpts were tested locally. Use an existing or newly created dedicated repository, not the upstream fork, for hosting this project.
-
-## PR benchmark laboratory (phase 5)
-
-Open [dashboard/benchmarks.html](dashboard/benchmarks.html) for the selected 20-PR inventory and file-level overlap hints. The snapshot pins upstream main to b5f20b4bcfdcf2dd1c3e2aab38f7372e0284f7b5; it is not exhaustive and does not establish semantic supersession. Refresh via `python -m observatory.benchmarks discover --budget 80` (optional bounded `--pages`). The output is JSON; the static page reflects the checked-in snapshot, not automatically refreshed results.
-
-Run `python -m observatory.benchmarks git-index --files 200 --existing 10000 --pairs 10` for the synthetic Git mechanism experiment. Only trusted local harness code runs, no upstream scripts. The benchmark workflow saves raw timings and checks identical trees. This is not a PR-level benchmark. Full PR experiments require a reviewed patch, pinned baseline, isolated no-secret sandbox, workload fixture and independent correctness validation; no automatic execution of downloaded PR code.
+No upstream writes or production settings changes are performed by these benchmarks. See [roadmap](docs/ROADMAP.md). Contributions and independent reproductions are welcome.

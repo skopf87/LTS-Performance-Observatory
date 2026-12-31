@@ -1,6 +1,7 @@
 name: Offline tests
 on:
   push:
+    paths-ignore: ['LTS-Performance-Observatory-v0.2.zip']
   pull_request:
   workflow_dispatch:
 permissions:

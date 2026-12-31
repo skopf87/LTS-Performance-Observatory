@@ -1,0 +1,53 @@
+name: Refresh upstream telemetry
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,37 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - observatory/telemetry.py
+      - observatory/history_page.py
+      - .github/workflows/phase9.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: upstream-telemetry
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restore previous successful telemetry state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p state telemetry-public
+          previous=$(gh run list --workflow phase9.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$previous" ]; then
+            gh run download "$previous" --name telemetry-state --dir state
+            test -s state/observatory.sqlite
+          fi
+      - name: Collect bounded upstream observations
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LTS_READ_TOKEN: ${{ secrets.LTS_READ_TOKEN }}
+        run: python -m observatory.telemetry state telemetry-public
+      - uses: actions/upload-artifact@v4
+        with:
+          name: telemetry-state
+          path: state/observatory.sqlite
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: telemetry-public
+          path: telemetry-public/
+          if-no-files-found: error
+          retention-days: 30

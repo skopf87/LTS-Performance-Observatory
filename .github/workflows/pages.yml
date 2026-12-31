@@ -1,0 +1,64 @@
+name: Publish Performance Observatory
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - dashboard/**
+      - observatory/result_ingest.py
+      - .github/workflows/pages.yml
+  workflow_run:
+    workflows: ["Import benchmark dashboard reports", "Phase 8 real Lean workload matrix"]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+concurrency:
+  group: observatory-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - name: Refresh benchmark evidence
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python -m observatory.result_ingest || test -s dashboard/results.html
+          test -s dashboard/benchmark-results.json
+      - name: Assemble public site
+        run: |
+          mkdir -p public
+          cp dashboard/index.html dashboard/benchmarks.html dashboard/results.html dashboard/benchmark-results.json dashboard/snapshot.json public/
+          python - <<'PY'
+          from pathlib import Path
+          nav = '<nav style="padding:12px;background:#15202b;color:#fff;display:flex;flex-wrap:wrap;gap:16px;font:15px system-ui"><a style="color:#9acbff" href="index.html">Overview</a><a style="color:#9acbff" href="results.html">Latest benchmark results</a><a style="color:#9acbff" href="benchmarks.html">PR inventory</a><a style="color:#9acbff" href="https://github.com/skopf87/LTS-Performance-Observatory">Source &amp; methodology</a></nav>'
+          for name in ('index.html','benchmarks.html','results.html'):
+              p=Path('public')/name
+              s=p.read_text()
+              import re
+              s,n=re.subn(r'(<body\b[^>]*>)',lambda m:m.group(0)+nav,s,count=1,flags=re.I)
+              if not n:
+                  s,n=re.subn(r'(<main\b[^>]*>)',lambda m:m.group(0)+nav,s,count=1,flags=re.I)
+              if not n:
+                  s=s.replace('<h1>',nav+'<h1>',1)
+              p.write_text(s)
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - uses: actions/deploy-pages@v4
+        id: deployment

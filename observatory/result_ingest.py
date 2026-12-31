@@ -6,6 +6,7 @@ from .collector import SafeRedirect
 from .actual_preflight import ROOT
 REPO='skopf87/LTS-Performance-Observatory'
 RUNS={
+52988388064:('phase8.yml',{'phase8-combined':{'phase8-combined.json'}}),
 52982482317:('next-bench.yml',{'next-site':{'next-site.json'},'next-group':{'next-group.json'}}),
 52984971249:('real-lean.yml',{'real-lean-results':{'real-lean-staging.json','real-lean-reuse.json','real-lean-cache.json'}}),
 52986340612:('lean-next.yml',{'lean-next-duplicate':{'lean-next-duplicate.json'},'lean-next-slicing':{'lean-next-slicing.json'}}),
@@ -71,7 +72,16 @@ def main():
     runs=dict(RUNS)
     if os.getenv('PHASE8_RUN_ID'):
         runs[int(os.environ['PHASE8_RUN_ID'])]=('phase8.yml',{'phase8-combined':{'phase8-combined.json'}})
-    rows,errors=collect(API(),runs,prior)
+    api=API()
+    discovery_errors=[]
+    for workflow,artifacts in [('phase8.yml',{'phase8-combined':{'phase8-combined.json'}}),('worker-lean.yml',{f'worker-{s}':{f'worker-{s}.json'} for s in ('unrelated','mixed','shared')})]:
+        try:
+            listing=api.get(f'/repos/{REPO}/actions/workflows/{workflow}/runs?branch=main&status=success&per_page=3')
+            for run in listing['workflow_runs']:
+                if trusted(run,workflow):runs[run['id']]=(workflow,artifacts)
+        except Exception as e:discovery_errors.append({'workflow':workflow,'error_type':type(e).__name__,'reason':'workflow discovery failed'})
+    rows,errors=collect(api,runs,prior)
+    errors.extend(discovery_errors)
     out.write_text(json.dumps({'reports':rows,'warnings':errors},indent=2)+'\n')
     (ROOT/'dashboard/results.html').write_text(render(rows,errors))
     print(json.dumps({'reports':len(rows),'warnings':errors},indent=2))

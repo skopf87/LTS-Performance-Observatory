@@ -28,7 +28,7 @@ These are component-level results. Do not sum percentages or extrapolate proofs/
 
 ## Dashboard and telemetry
 
-Download or clone this repository and open [dashboard/index.html](dashboard/index.html) in a browser. The HTML works offline; GitHub's file viewer is not a deployed dashboard. [dashboard/benchmarks.html](dashboard/benchmarks.html) is the original static 20-PR inventory, not an automatically refreshed result view.
+Public dashboard (GitHub Pages deployment): https://skopf87.github.io/LTS-Performance-Observatory/ — see [deployment status](../../actions/workflows/pages.yml). The offline fallback is [dashboard/index.html](dashboard/index.html) after downloading or cloning this repository. [dashboard/benchmarks.html](dashboard/benchmarks.html) is the original static 20-PR inventory, not an automatically refreshed result view.
 
 The historical pilot covers 14 actual census archives, 1,554 distinct batch verdict records, nine selected individual checks, 14 confirmed publications and 13 CI job observations. The window is 30 December 2026 UTC. Coverage is partial: these observations do not establish platform-wide proof rates. See [metric definitions](docs/METRICS.md), [history](docs/HISTORY.md) and [sources](docs/SOURCES.md).
 

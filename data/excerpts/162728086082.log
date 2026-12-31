@@ -1,0 +1,5 @@
+2026-12-29T18:50:12.7373364Z Current runner version: '2.338.2'
+2026-12-29T18:50:14.0933400Z A	proofs/mo-491880.R2.H2.R1.H2.R1.H3.lean
+2026-12-29T18:52:09.1904003Z check times: lint=0.71 prepare=0.12 stage=0.53 build=19.80 lean=5.62 audit=0.05 total=26.84
+2026-12-29T18:52:09.2288165Z accepted - kernel accepted; axioms within propext, Classical.choice, Quot.sound
+2026-12-29T18:52:12.0550403Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

@@ -1,0 +1,418 @@
+{
+  "scope": {
+    "selection": "Three accepted and merged proof PRs selected from ten recent merged PRs on December 30, 2026; not a random sample. One is a proof replacement.",
+    "window_utc": "2026-12-30 23:00\u201324:00 UTC",
+    "full_population": false,
+    "retrieval_date": "2026-12-31",
+    "sources": "GitHub PR metadata, changed-file names, matching workflow run/job metadata, and exact emitted job log lines.",
+    "ci_selection": "All 13 non-skipped jobs in one infrastructure test workflow, selected from merged PR #411750; observed log spans, not billing time."
+  },
+  "events": [
+    {
+      "category": "check",
+      "ts": "2026-12-30T23:45:29.783024Z",
+      "payload": {
+        "pr": 417713,
+        "head": "19536cc4b50fe5a7cd6cdf2200743e6bcf15d100",
+        "job": 163653575529,
+        "run": 52864336171,
+        "attempt": 1,
+        "path": "proofs/mo-514660.R1.H3.lean",
+        "change": "A",
+        "checker": "individual",
+        "created_at": "2026-12-30T23:41:56Z",
+        "job_started_at": "2026-12-30T23:43:45.888777Z",
+        "job_ended_at": "2026-12-30T23:45:30.984274Z",
+        "job_log_span_s": 105.095497,
+        "phases": {
+          "lint": 1.1,
+          "prepare": 0.13,
+          "stage": 0.42,
+          "build": 10.34,
+          "lean": 4.59,
+          "audit": 0.05,
+          "total": 16.63
+        },
+        "verdict": "accepted",
+        "reason": "kernel accepted; axioms within propext, Classical.choice, Quot.sound"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/actions/runs/52864336171/job/163653575529",
+      "key": [
+        "individual",
+        163653575529,
+        1
+      ]
+    },
+    {
+      "category": "publication",
+      "ts": "2026-12-30T23:49:09Z",
+      "payload": {
+        "pr": 417713,
+        "head": "19536cc4b50fe5a7cd6cdf2200743e6bcf15d100",
+        "commit": "a9a96022f4f6fe6fd5a76342aa67c58c8ad56b82",
+        "path": "proofs/mo-514660.R1.H3.lean",
+        "change": "A",
+        "created_at": "2026-12-30T23:41:56Z",
+        "timestamp_basis": "github_pr_merge"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/pull/417713",
+      "key": [
+        "a9a96022f4f6fe6fd5a76342aa67c58c8ad56b82",
+        "proofs/mo-514660.R1.H3.lean"
+      ]
+    },
+    {
+      "category": "check",
+      "ts": "2026-12-30T23:45:12.895736Z",
+      "payload": {
+        "pr": 417712,
+        "head": "2407f17139449504f00858a580932af88a36a3d6",
+        "job": 163653390635,
+        "run": 52864280562,
+        "attempt": 1,
+        "path": "proofs/mo-362200-c2.lean",
+        "change": "M",
+        "checker": "individual",
+        "created_at": "2026-12-30T23:41:43Z",
+        "job_started_at": "2026-12-30T23:43:27.674303Z",
+        "job_ended_at": "2026-12-30T23:45:14.013081Z",
+        "job_log_span_s": 106.338778,
+        "phases": {
+          "lint": 1.23,
+          "prepare": 0.1,
+          "stage": 0.38,
+          "build": 6.37,
+          "lean": 5.7,
+          "audit": 0.05,
+          "total": 13.84
+        },
+        "verdict": "accepted",
+        "reason": "kernel accepted; axioms within propext, Classical.choice, Quot.sound"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/actions/runs/52864280562/job/163653390635",
+      "key": [
+        "individual",
+        163653390635,
+        1
+      ]
+    },
+    {
+      "category": "publication",
+      "ts": "2026-12-30T23:49:09Z",
+      "payload": {
+        "pr": 417712,
+        "head": "2407f17139449504f00858a580932af88a36a3d6",
+        "commit": "593bd3996e6329f34c4c1383e767ad7c76747b6e",
+        "path": "proofs/mo-362200-c2.lean",
+        "change": "M",
+        "created_at": "2026-12-30T23:41:43Z",
+        "timestamp_basis": "github_pr_merge"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/pull/417712",
+      "key": [
+        "593bd3996e6329f34c4c1383e767ad7c76747b6e",
+        "proofs/mo-362200-c2.lean"
+      ]
+    },
+    {
+      "category": "check",
+      "ts": "2026-12-30T23:42:28.599150Z",
+      "payload": {
+        "pr": 417696,
+        "head": "bf11585992f21846c9febd7e73ef61726138aa65",
+        "job": 163652124638,
+        "run": 52863909640,
+        "attempt": 1,
+        "path": "proofs/e-det-exact-matching.R1.H1.lean",
+        "change": "A",
+        "checker": "individual",
+        "created_at": "2026-12-30T23:40:30Z",
+        "job_started_at": "2026-12-30T23:40:47.887645Z",
+        "job_ended_at": "2026-12-30T23:42:31.010625Z",
+        "job_log_span_s": 103.12298,
+        "phases": {
+          "lint": 0.33,
+          "prepare": 0.15,
+          "stage": 0.58,
+          "build": 14.29,
+          "lean": 5.1,
+          "audit": 0.07,
+          "total": 20.52
+        },
+        "verdict": "accepted",
+        "reason": "kernel accepted; axioms within propext, Classical.choice, Quot.sound"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/actions/runs/52863909640/job/163652124638",
+      "key": [
+        "individual",
+        163652124638,
+        1
+      ]
+    },
+    {
+      "category": "publication",
+      "ts": "2026-12-30T23:46:04Z",
+      "payload": {
+        "pr": 417696,
+        "head": "bf11585992f21846c9febd7e73ef61726138aa65",
+        "commit": "ce55c40269849e27bdfeca1fb21e3a332526afcc",
+        "path": "proofs/e-det-exact-matching.R1.H1.lean",
+        "change": "A",
+        "created_at": "2026-12-30T23:40:30Z",
+        "timestamp_basis": "github_pr_merge"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/pull/417696",
+      "key": [
+        "ce55c40269849e27bdfeca1fb21e3a332526afcc",
+        "proofs/e-det-exact-matching.R1.H1.lean"
+      ]
+    },
+    {
+      "category": "ci_job",
+      "ts": "2026-12-30T10:52:22.4014747Z",
+      "payload": {
+        "run": 52734229521,
+        "job": 163211141086,
+        "name": "source",
+        "conclusion": "success",
+        "started_at": "2026-12-30T10:50:43.8231007Z",
+        "completed_at": "2026-12-30T10:52:22.4014747Z",
+        "duration_s": 98.578374,
+        "duration_basis": "log_span"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/actions/runs/52734229521/job/163211141086",
+      "key": [
+        163211141086,
+        1
+      ]
+    },
+    {
+      "category": "ci_job",
+      "ts": "2026-12-30T11:11:44.8240467Z",
+      "payload": {
+        "run": 52734229521,
+        "job": 163212938594,
+        "name": "test (batch discovery and open map)",
+        "conclusion": "success",
+        "started_at": "2026-12-30T10:53:42.9368231Z",
+        "completed_at": "2026-12-30T11:11:44.8240467Z",
+        "duration_s": 1081.887223,
+        "duration_basis": "log_span"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/actions/runs/52734229521/job/163212938594",
+      "key": [
+        163212938594,
+        1
+      ]
+    },
+    {
+      "category": "ci_job",
+      "ts": "2026-12-30T11:11:59.4088869Z",
+      "payload": {
+        "run": 52734229521,
+        "job": 163212938613,
+        "name": "test (merger core)",
+        "conclusion": "success",
+        "started_at": "2026-12-30T10:52:54.9595443Z",
+        "completed_at": "2026-12-30T11:11:59.4088869Z",
+        "duration_s": 1144.449342,
+        "duration_basis": "log_span"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/actions/runs/52734229521/job/163212938613",
+      "key": [
+        163212938613,
+        1
+      ]
+    },
+    {
+      "category": "ci_job",
+      "ts": "2026-12-30T11:08:32.1118584Z",
+      "payload": {
+        "run": 52734229521,
+        "job": 163212938648,
+        "name": "test (merger queue and reviews)",
+        "conclusion": "success",
+        "started_at": "2026-12-30T10:53:22.7396590Z",
+        "completed_at": "2026-12-30T11:08:32.1118584Z",
+        "duration_s": 909.372199,
+        "duration_basis": "log_span"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/actions/runs/52734229521/job/163212938648",
+      "key": [
+        163212938648,
+        1
+      ]
+    },
+    {
+      "category": "ci_job",
+      "ts": "2026-12-30T11:16:22.4771388Z",
+      "payload": {
+        "run": 52734229521,
+        "job": 163212938696,
+        "name": "test (merger groups and pushes)",
+        "conclusion": "success",
+        "started_at": "2026-12-30T10:53:27.4407714Z",
+        "completed_at": "2026-12-30T11:16:22.4771388Z",
+        "duration_s": 1375.036367,
+        "duration_basis": "log_span"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/actions/runs/52734229521/job/163212938696",
+      "key": [
+        163212938696,
+        1
+      ]
+    },
+    {
+      "category": "ci_job",
+      "ts": "2026-12-30T11:10:51.8775424Z",
+      "payload": {
+        "run": 52734229521,
+        "job": 163212938697,
+        "name": "test (batch scheduling and agent client)",
+        "conclusion": "success",
+        "started_at": "2026-12-30T10:53:23.3549085Z",
+        "completed_at": "2026-12-30T11:10:51.8775424Z",
+        "duration_s": 1048.522634,
+        "duration_basis": "log_span"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/actions/runs/52734229521/job/163212938697",
+      "key": [
+        163212938697,
+        1
+      ]
+    },
+    {
+      "category": "ci_job",
+      "ts": "2026-12-30T11:13:59.2914625Z",
+      "payload": {
+        "run": 52734229521,
+        "job": 163212938754,
+        "name": "test (site lane split, rented runner)",
+        "conclusion": "success",
+        "started_at": "2026-12-30T10:53:50.9254146Z",
+        "completed_at": "2026-12-30T11:13:59.2914625Z",
+        "duration_s": 1208.366048,
+        "duration_basis": "log_span"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/actions/runs/52734229521/job/163212938754",
+      "key": [
+        163212938754,
+        1
+      ]
+    },
+    {
+      "category": "ci_job",
+      "ts": "2026-12-30T11:15:20.6141450Z",
+      "payload": {
+        "run": 52734229521,
+        "job": 163212938768,
+        "name": "test (batch lanes, accept mirror, publisher lanes)",
+        "conclusion": "success",
+        "started_at": "2026-12-30T10:52:54.2675044Z",
+        "completed_at": "2026-12-30T11:15:20.6141450Z",
+        "duration_s": 1346.346641,
+        "duration_basis": "log_span"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/actions/runs/52734229521/job/163212938768",
+      "key": [
+        163212938768,
+        1
+      ]
+    },
+    {
+      "category": "ci_job",
+      "ts": "2026-12-30T11:12:10.3907339Z",
+      "payload": {
+        "run": 52734229521,
+        "job": 163212938802,
+        "name": "test (site, build, browser, sweep)",
+        "conclusion": "success",
+        "started_at": "2026-12-30T10:53:45.2508512Z",
+        "completed_at": "2026-12-30T11:12:10.3907339Z",
+        "duration_s": 1105.139882,
+        "duration_basis": "log_span"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/actions/runs/52734229521/job/163212938802",
+      "key": [
+        163212938802,
+        1
+      ]
+    },
+    {
+      "category": "ci_job",
+      "ts": "2026-12-30T11:07:44.7915661Z",
+      "payload": {
+        "run": 52734229521,
+        "job": 163212938852,
+        "name": "test (site claims on the remote checking server)",
+        "conclusion": "success",
+        "started_at": "2026-12-30T10:53:58.5383985Z",
+        "completed_at": "2026-12-30T11:07:44.7915661Z",
+        "duration_s": 826.253168,
+        "duration_basis": "log_span"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/actions/runs/52734229521/job/163212938852",
+      "key": [
+        163212938852,
+        1
+      ]
+    },
+    {
+      "category": "ci_job",
+      "ts": "2026-12-30T11:06:58.5199906Z",
+      "payload": {
+        "run": 52734229521,
+        "job": 163212938969,
+        "name": "test (batch worker, site queue)",
+        "conclusion": "success",
+        "started_at": "2026-12-30T10:54:02.2764833Z",
+        "completed_at": "2026-12-30T11:06:58.5199906Z",
+        "duration_s": 776.243507,
+        "duration_basis": "log_span"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/actions/runs/52734229521/job/163212938969",
+      "key": [
+        163212938969,
+        1
+      ]
+    },
+    {
+      "category": "ci_job",
+      "ts": "2026-12-30T11:10:46.3273017Z",
+      "payload": {
+        "run": 52734229521,
+        "job": 163212939246,
+        "name": "test (writer and publisher with PostgreSQL)",
+        "conclusion": "success",
+        "started_at": "2026-12-30T10:54:08.0642206Z",
+        "completed_at": "2026-12-30T11:10:46.3273017Z",
+        "duration_s": 998.263081,
+        "duration_basis": "log_span"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/actions/runs/52734229521/job/163212939246",
+      "key": [
+        163212939246,
+        1
+      ]
+    },
+    {
+      "category": "ci_job",
+      "ts": "2026-12-30T11:16:32.2048863Z",
+      "payload": {
+        "run": 52734229521,
+        "job": 163225945720,
+        "name": "test (merger, writer, client)",
+        "conclusion": "success",
+        "started_at": "2026-12-30T11:16:31.9756596Z",
+        "completed_at": "2026-12-30T11:16:32.2048863Z",
+        "duration_s": 0.229227,
+        "duration_basis": "log_span"
+      },
+      "source": "https://github.com/lefttosolve2/open-math-agents/actions/runs/52734229521/job/163225945720",
+      "key": [
+        163225945720,
+        1
+      ]
+    }
+  ]
+}

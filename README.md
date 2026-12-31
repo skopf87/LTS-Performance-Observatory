@@ -69,3 +69,9 @@ python -m observatory --db /tmp/history.sqlite export --output /tmp/history.html
 ```
 
 A manually dispatched GitHub Actions workflow (`.github/workflows/collect.yml`) is included for a network-enabled repository. Optionally add an appropriate read-only GitHub token as `LTS_READ_TOKEN`. It reads only upstream, uses explicit bounded collection windows, exports a local database and dashboard as an artifact, and performs no upstream writes. The workflow has not yet been executed on GitHub. Repository creation is unavailable in the current integration; a 404 was returned when looking up the proposed repository. The direct REST adapter remains unverified against the live API from this environment (DNS failure), but real archives and original-format excerpts were tested locally. Use an existing or newly created dedicated repository, not the upstream fork, for hosting this project.
+
+## PR benchmark laboratory (phase 5)
+
+Open [dashboard/benchmarks.html](dashboard/benchmarks.html) for the selected 20-PR inventory and file-level overlap hints. The snapshot pins upstream main to b5f20b4bcfdcf2dd1c3e2aab38f7372e0284f7b5; it is not exhaustive and does not establish semantic supersession. Refresh via `python -m observatory.benchmarks discover --budget 80` (optional bounded `--pages`). The output is JSON; the static page reflects the checked-in snapshot, not automatically refreshed results.
+
+Run `python -m observatory.benchmarks git-index --files 200 --existing 10000 --pairs 10` for the synthetic Git mechanism experiment. Only trusted local harness code runs, no upstream scripts. The benchmark workflow saves raw timings and checks identical trees. This is not a PR-level benchmark. Full PR experiments require a reviewed patch, pinned baseline, isolated no-secret sandbox, workload fixture and independent correctness validation; no automatic execution of downloaded PR code.

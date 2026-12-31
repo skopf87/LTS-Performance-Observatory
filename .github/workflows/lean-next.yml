@@ -1,0 +1,29 @@
+name: Duplicate preparation and fetch slicing
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - observatory/lean_next.py
+      - .github/workflows/lean-next.yml
+permissions:
+  contents: read
+jobs:
+  bench:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [duplicate, slicing]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m observatory.lean_next ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lean-next-${{ matrix.mode }}
+          path: |
+            benchmarks/lean-next-*.json
+            benchmarks/fetch-slice-candidate.sh

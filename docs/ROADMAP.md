@@ -3,12 +3,14 @@
 | Stage | Status | Exit criteria |
 |---|---|---|
 | 1–3 source audit, event ingestion, metric contract | Historical pilot | Reconcile all lanes, completeness and deduplication |
-| 4 dashboard MVP | Historical HTML available | Live collection verified, coverage displayed |
+| 4 dashboard MVP | Public dark dashboard with PR charts and history | Live collection verified, coverage displayed |
 | 5 PR inventory and mechanism scaling | Initial selected set complete | Refresh discovery, record overlap and evidence |
 | 6 actual PR code | Selected benchmarks complete | Remaining integration and conflict resolution |
 | 7 Lean validation | Selected real-toolchain and mock experiments complete | Larger realistic staging, full checker, cache transfer, worker slicing |
-| 8 combined worker benchmarking | Pending | Same revisions, equivalent verdicts, representative workload, paired resource measurements |
-| 9 continuous monitoring | Pending | Bounded read-only collection, incremental updates, published coverage |
+| 8 combined worker benchmarking | 8.3 validated; 8.4–8.5 initial matrix complete; 8.5.1 fixture defect identified; corrected repeat pending | Same revisions, equivalent verdicts, representative workload, paired resource measurements |
+| 9 continuous monitoring | Implemented; first 7-day collection and deployment successful, partial coverage | Bounded read-only collection, incremental updates, published coverage |
 | 10 maintainer reports | Initial findings available | Reproducible evidence, uncertainty, measured operational impact |
 
 Priorities: ingest existing benchmark reports, evaluate combined receipt improvements in worker context, quantify reuse frequency, measure real cache restoration, adapt fetch slicing without changing routing, and assess throughput by accepted proof revision and publication. Avoid treating historical observations as comprehensive or summing isolated savings.
+
+Next: corrected 8.5.2 matrix, then 8.6 receipt + Lean worker, 8.7 concurrency, 8.8 representative replay, 10 maintainer evidence. See [fixture diagnosis](PHASE8-FIXTURE-DIAGNOSIS.md) and [telemetry scope](PHASE9.md).

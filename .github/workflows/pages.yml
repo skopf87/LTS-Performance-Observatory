@@ -6,27 +6,25 @@ on:
     paths:
       - dashboard/**
       - observatory/result_ingest.py
+      - observatory/site_publish.py
       - .github/workflows/pages.yml
   workflow_run:
-    workflows: ["Import benchmark dashboard reports", "Phase 8 real Lean workload matrix"]
+    workflows: ["Phase 8 combined component benchmark", "Phase 8 real Lean workload matrix", "Real Lean Formal Conjectures Mathlib benchmarks", "Group and combined receipt benchmarks", "Duplicate preparation and fetch slicing"]
     types: [completed]
     branches: [main]
 permissions:
   contents: read
   actions: read
-  pages: write
-  id-token: write
 concurrency:
   group: observatory-pages
   cancel-in-progress: false
 jobs:
-  publish:
+  build:
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      revision: ${{ steps.assemble.outputs.revision }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,28 +37,36 @@ jobs:
         run: |
           python -m observatory.result_ingest || test -s dashboard/results.html
           test -s dashboard/benchmark-results.json
-      - name: Assemble public site
+      - name: Assemble and validate public site
+        id: assemble
         run: |
-          mkdir -p public
-          cp dashboard/index.html dashboard/benchmarks.html dashboard/results.html dashboard/benchmark-results.json dashboard/snapshot.json public/
-          python - <<'PY'
-          from pathlib import Path
-          nav = '<nav style="padding:12px;background:#15202b;color:#fff;display:flex;flex-wrap:wrap;gap:16px;font:15px system-ui"><a style="color:#9acbff" href="index.html">Overview</a><a style="color:#9acbff" href="results.html">Latest benchmark results</a><a style="color:#9acbff" href="benchmarks.html">PR inventory</a><a style="color:#9acbff" href="https://github.com/skopf87/LTS-Performance-Observatory">Source &amp; methodology</a></nav>'
-          for name in ('index.html','benchmarks.html','results.html'):
-              p=Path('public')/name
-              s=p.read_text()
-              import re
-              s,n=re.subn(r'(<body\b[^>]*>)',lambda m:m.group(0)+nav,s,count=1,flags=re.I)
-              if not n:
-                  s,n=re.subn(r'(<main\b[^>]*>)',lambda m:m.group(0)+nav,s,count=1,flags=re.I)
-              if not n:
-                  s=s.replace('<h1>',nav+'<h1>',1)
-              if '<meta name="color-scheme"' not in s:
-                  s=s.replace('<meta charset="utf-8">','<meta charset="utf-8"><meta name="color-scheme" content="dark">',1)
-              p.write_text(s)
-          PY
+          python -m observatory.site_publish build
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: github-pages
           path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - uses: actions/deploy-pages@v4
         id: deployment
+        with:
+          artifact_name: github-pages
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.revision }}
+          persist-credentials: false
+      - name: Verify live pages and deployed revision
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+          SITE_REVISION: ${{ needs.build.outputs.revision }}
+        run: python -m observatory.site_publish live

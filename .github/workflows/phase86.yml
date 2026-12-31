@@ -1,0 +1,53 @@
+name: Phase 8.6 receipt and Lean pipeline
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - observatory/receipt_fixture.py
+      - .github/workflows/phase86.yml
+permissions:
+  contents: read
+jobs:
+  real:
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [unrelated, mixed, shared]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OMA_FC: /mnt/observatory-fc
+      ELAN_HOME: /mnt/observatory-elan
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare pinned trusted dependencies
+        run: |
+          set -euo pipefail
+          sudo mkdir -p "$OMA_FC" "$ELAN_HOME"
+          sudo chown "$(id -u):$(id -g)" "$OMA_FC" "$ELAN_HOME"
+          sudo apt-get update -q
+          sudo apt-get install -y bubblewrap zstd
+          git init -q "$OMA_FC"
+          git -C "$OMA_FC" remote add origin https://github.com/google-deepmind/formal-conjectures.git
+          git -C "$OMA_FC" fetch --depth 1 origin 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git -C "$OMA_FC" checkout -q FETCH_HEAD
+          test "$(cat "$OMA_FC/lean-toolchain")" = leanprover/lean4:v4.33.1
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
+          cd "$OMA_FC"
+          "$ELAN_HOME/bin/lake" exe cache get
+          "$ELAN_HOME/bin/lake" build FormalConjecturesUtil FormalConjecturesForMathlib
+          "$ELAN_HOME/bin/lake" build --no-build FormalConjecturesUtil FormalConjecturesForMathlib
+          "$ELAN_HOME/bin/lean" --version
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 0df444a360eaa60ab8c11dca51a86af692955474
+          df -h /mnt
+      - name: Run real-toolchain component benchmarks
+        run: python -m observatory.worker_lean ${{ matrix.scenario }} --combined
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pipeline-${{ matrix.scenario }}
+          path: benchmarks/pipeline-*.json

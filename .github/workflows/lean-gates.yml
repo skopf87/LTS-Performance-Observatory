@@ -1,0 +1,27 @@
+name: Lean optimization correctness gates
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - observatory/lean_gates.py
+      - .github/workflows/lean-gates.yml
+permissions:
+  contents: read
+jobs:
+  gate:
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: [162891, 344302, 164271, 161905, 329372]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m observatory.lean_gates ${{ matrix.pr }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lean-gate-${{ matrix.pr }}
+          path: benchmarks/lean-gate-${{ matrix.pr }}.json

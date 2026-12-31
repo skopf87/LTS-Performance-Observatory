@@ -1,0 +1,23 @@
+name: Commit graph routing shadow
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - observatory/graph_shadow.py
+      - .github/workflows/graph-shadow.yml
+permissions:
+  contents: read
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m observatory.graph_shadow
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graph-routing-shadow
+          path: benchmarks/graph-routing-shadow.json

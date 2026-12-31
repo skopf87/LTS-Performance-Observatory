@@ -7,6 +7,7 @@ on:
       - dashboard/**
       - observatory/result_ingest.py
       - observatory/site_publish.py
+      - observatory/performance_page.py
       - .github/workflows/pages.yml
   workflow_run:
     workflows: ["Phase 8 combined component benchmark", "Phase 8 real Lean workload matrix", "Real Lean Formal Conjectures Mathlib benchmarks", "Group and combined receipt benchmarks", "Duplicate preparation and fetch slicing"]

@@ -6,9 +6,9 @@ from urllib.request import urlopen,Request
 import json,os,re,shutil,subprocess,sys,time,html
 
 ROOT=Path(__file__).resolve().parents[1]
-PAGES=('index.html','benchmarks.html','results.html')
+PAGES=('index.html','performance.html','benchmarks.html','results.html')
 FILES=(*PAGES,'benchmark-results.json','snapshot.json','site.css')
-NAV=(('index.html','Overview'),('results.html','Latest benchmark results'),('benchmarks.html','PR inventory'),('https://github.com/skopf87/LTS-Performance-Observatory','Source & methodology'))
+NAV=(('index.html','Overview'),('performance.html','PR performance'),('results.html','Raw benchmark reports'),('benchmarks.html','PR inventory'),('https://github.com/skopf87/LTS-Performance-Observatory','Source & methodology'))
 
 class Links(HTMLParser):
     def __init__(self):
@@ -47,6 +47,8 @@ def local_check(folder):
     return {'internal_link_occurrences':internal,'external_link_occurrences_syntax_only':external}
 
 def build():
+    from .performance_page import build as build_performance
+    build_performance()
     dest=ROOT/'public';dest.mkdir(exist_ok=True)
     revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     for name in FILES:

@@ -4,6 +4,8 @@ Independent, reproducible infrastructure benchmarking and read-only performance 
 
 **Latest findings — 31 December 2026.** [Detailed results and limitations](docs/BENCHMARK-RESULTS.md) · [Benchmark workflows](../../actions) · [Roadmap](docs/ROADMAP.md) · [Security and data handling](SECURITY.md)
 
+[Interactive PR performance comparison and charts](https://skopf87.github.io/LTS-Performance-Observatory/performance.html)
+
 ## Highlights
 
 | Optimization | Independent measurement | Evidence / status |

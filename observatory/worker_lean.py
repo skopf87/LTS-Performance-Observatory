@@ -29,7 +29,7 @@ def validate_paths(root,groups):
             raise RuntimeError(f'fixture resolver mismatch: {proof}')
     return True
 
-def main(name,combined=False):
+def main(name,combined=False,scaling_arm=None):
     groups=scenario(name)
     fc=pathlib.Path(os.environ['OMA_FC']).resolve()
     assert cmd(['git','rev-parse','HEAD'],fc)['stdout'].strip()==FC_PIN
@@ -56,6 +56,9 @@ def main(name,combined=False):
         build.rename(base)
         try:
             orders=(('baseline','receipt','both','reuse'),('reuse','both','receipt','baseline')) if combined else (('baseline','reuse'),('reuse','baseline'))
+            if scaling_arm is not None:
+                if not combined or scaling_arm not in ('baseline','both'):raise ValueError('invalid scaling arm')
+                orders=((scaling_arm,),)
             for pair,order in enumerate(orders):
              for mode in order:
                 store=p/'store'
@@ -102,9 +105,10 @@ def main(name,combined=False):
                     row={'pair':pair,'mode':mode,'index':i,'proof_path':proof,'group':g,'accepted':valid,'rc':r['rc'],'axioms':r['stdout'].strip() if valid else None,'overlay':overlay,'overlay_s':overlay_s,'build_s':b['seconds'],'proof_s':r['seconds'],'total_s':time.perf_counter()-start}
                     report['rows'].append(row);print(json.dumps(row),flush=True)
             modes=('baseline','receipt','reuse','both') if combined else ('baseline','reuse')
+            if scaling_arm is not None:modes=(scaling_arm,)
             arms={mode:[r for r in report['rows'] if r['mode']==mode] for mode in modes}
             verdict=lambda rows:[(r['pair'],r['index'],r['accepted'],r['rc'],r['axioms']) for r in rows]
-            if any(verdict(rows)!=verdict(arms['baseline']) for rows in arms.values()):raise RuntimeError('verdict mismatch')
+            if scaling_arm is None and any(verdict(rows)!=verdict(arms['baseline']) for rows in arms.values()):raise RuntimeError('verdict mismatch')
             report['pairs']=[]
             for pair,order in enumerate(orders):
                 totals={mode:sum(r['total_s'] for r in rows if r['pair']==pair) for mode,rows in arms.items()}
@@ -119,8 +123,9 @@ def main(name,combined=False):
                 total=lean+receipts;accepted=sum(r['accepted'] for r in rows)
                 report['summary'][mode]={'total_s':total,'lean_total_s':lean,'receipt_total_s':receipts,'accepted':accepted,'fixture_accepted_per_hour':3600*accepted/total,'serial_minutes_per_accepted':total/60/accepted,'p50_s':statistics.median(r['total_s'] for r in rows),'p95_s':quantile([r['total_s'] for r in rows],.95),'built_modules':sum(r['overlay'].get('built',0) for r in rows),'reused_modules':sum(r['overlay'].get('reused',0) for r in rows)}
             target='both' if combined else 'reuse'
-            report['total_reduction_pct']=100*(1-report['summary'][target]['total_s']/report['summary']['baseline']['total_s'])
+            if scaling_arm is None:report['total_reduction_pct']=100*(1-report['summary'][target]['total_s']/report['summary']['baseline']['total_s'])
             report['correctness']='Equivalent Lean verdicts and axiom reports in all arms; receipt decisions, receipt bytes and local Git tree identical' if combined else 'Equivalent Lean verdicts and axiom reports'
+            if scaling_arm is not None:report['correctness']='Individual expected Lean verdicts and axiom checks passed; cross-arm comparison performed by scaling aggregator.'
             report['status']='completed'
         except Exception as e:report['reason']=str(e)
         finally:

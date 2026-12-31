@@ -1,0 +1,59 @@
+name: Phase 8.7 isolated runner scaling
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - observatory/scaling_lane.py
+      - observatory/scaling_summary.py
+      - .github/workflows/phase87.yml
+      - .github/workflows/scaling-lanes.yml
+permissions:
+  contents: read
+jobs:
+  p1_baseline:
+    uses: ./.github/workflows/scaling-lanes.yml
+    with:
+      parallelism: 1
+      arm: baseline
+  p1_both:
+    uses: ./.github/workflows/scaling-lanes.yml
+    with:
+      parallelism: 1
+      arm: both
+  p2_baseline:
+    uses: ./.github/workflows/scaling-lanes.yml
+    with:
+      parallelism: 2
+      arm: baseline
+  p2_both:
+    uses: ./.github/workflows/scaling-lanes.yml
+    with:
+      parallelism: 2
+      arm: both
+  p4_baseline:
+    uses: ./.github/workflows/scaling-lanes.yml
+    with:
+      parallelism: 4
+      arm: baseline
+  p4_both:
+    uses: ./.github/workflows/scaling-lanes.yml
+    with:
+      parallelism: 4
+      arm: both
+  aggregate:
+    needs: [p1_baseline, p1_both, p2_baseline, p2_both, p4_baseline, p4_both]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: scaling-*
+          path: scaling-reports
+      - run: python -m observatory.scaling_summary scaling-reports
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scaling-summary
+          path: benchmarks/scaling-summary.json

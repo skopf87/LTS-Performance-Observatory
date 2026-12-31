@@ -1,0 +1,27 @@
+name: Group and combined receipt benchmarks
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - observatory/next_bench.py
+      - .github/workflows/next-bench.yml
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [group, site]
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m observatory.next_bench ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: next-${{ matrix.mode }}
+          path: benchmarks/next-${{ matrix.mode }}.json

@@ -1,0 +1,52 @@
+diff --git a/tests/test_site_batch.sh b/tests/test_site_batch.sh
+index d11b1d5936dd6..93b08cf3f886d 100644
+--- a/tests/test_site_batch.sh
++++ b/tests/test_site_batch.sh
+@@ -1021,10 +1021,14 @@ run || fail "listedFrom: $(tail -5 "$fx/err")"
+ setup
+ d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; printf '%s' "r7" > "$d/c/statements/r7.lean"
+ git -C "$d/c" add -A && bot -C "$d/c" commit -qm "$(printf '[site] 1 files (claim c1)\n\nReceipt: 7 statements/r7.lean alice')" && git -C "$d/c" push -q origin main
+-earlier=$(git -C "$d/c" rev-parse HEAD); rm -rf "$d"
++earlier=$(git -C "$d/c" rev-parse HEAD)
++# A newer landing must not supply its commit or claims to the older receipt.
++printf '%s' r8 > "$d/c/statements/r8.lean"
++git -C "$d/c" add -A && bot -C "$d/c" commit -qm "$(printf '[site] 1 files (claims c2 c3)\n\nReceipt: 8 statements/r8.lean bob')" && git -C "$d/c" push -q origin main
++newer=$(git -C "$d/c" rev-parse HEAD); rm -rf "$d"
+ echo "7 statements/r7.lean alice r7" | PAST="c0 c1" claim
+ run || fail "recovery: $(tail -5 "$fx/err")"
+-[[ $(reported 7) == "landed $earlier" && $(git --git-dir="$fx/origin.git" rev-parse main) == "$earlier" ]] || fail "recovery: $(reported 7)"
++[[ $(reported 7) == "landed $earlier" && $(git --git-dir="$fx/origin.git" rev-parse main) == "$newer" ]] || fail "recovery: $(reported 7)"
+ # the same commit, but the site lists no claim of it for the receipt (c1 never held receipt 7): not landed earlier
+ setup
+ d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; printf '%s' "r7" > "$d/c/statements/r7.lean"
+diff --git a/tools/site_batch.sh b/tools/site_batch.sh
+index a21aa97d6458e..327eeaee63261 100644
+--- a/tools/site_batch.sh
++++ b/tools/site_batch.sh
+@@ -2706,13 +2706,19 @@ claim_held() {  # <index> <claims, comma-joined>: 0 when one of them held that r
+   for c in "${cs[@]}"; do [[ -n $c && " ${CLAIMS[$1]} " == *" $c "* ]] && return 0; done
+   return 1
+ }
+-site_commits "$START" > "$BC/site-commits" || true
+-: > "$BC/landed-receipts"   # "<seq> <path> <handle> <entry hash, or - on an older line> <commit> <claim it names>"
+-while read -r line cl; do
+-  c=${line#@}
+-  "${G[@]}" log -1 --format=%B "$c" |
+-    awk -v c="$c" -v cl="$cl" '/^Receipt: [0-9]+ [^ ]+ [^ ]+/ { print $2, $3, $4, ($5 ~ /^[0-9a-f]{64}$/ ? $5 : "-"), c, cl }' >> "$BC/landed-receipts"
+-done < "$BC/site-commits"
++site_commits "$START" > "$BC/site-commits" || die "cannot list earlier site landings"
++# Read the approved commits together in first-parent order, not one git and awk per landing. Never let
++# a message supply the next header: separate records with NUL and verify every id against the list.
++: > "$BC/landed-receipts" || die "cannot write earlier receipts"
++if [[ -s $BC/site-commits ]]; then
++  cut -c2-41 "$BC/site-commits" | "${G[@]}" log --no-walk=unsorted --stdin -z --format='%H%n%B' -- |
++    awk 'FILENAME == ARGV[1] { id[++n] = substr($1, 2); claims[n] = $2; next }
++         { len = split($0, line, "\n"); if (line[1] != id[++j]) exit 1
++           for (k = 2; k <= len; k++) if (line[k] ~ /^Receipt: [0-9]+ [^ ]+ [^ ]+/) {
++             $0 = line[k]; print $2, $3, $4, ($5 ~ /^[0-9a-f]{64}$/ ? $5 : "-"), id[j], claims[j]
++           } }
++         END { if (j != n) exit 1 }' "$BC/site-commits" RS='\0' - > "$BC/landed-receipts" || die "cannot read earlier site landings"
++fi
+ # same_receipt <index> <path> <handle> <entry hash or -> <commit>: whether a landing's Receipt: line under this file's
+ # number is this very receipt. Its entry hash (the receipt's identity: its number, time, author, file and the hash of
+ # the receipt before) when both sides have one; else (a line from before the hashes, or a site that does not send them)

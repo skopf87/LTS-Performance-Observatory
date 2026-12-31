@@ -1,0 +1,65 @@
+name: Scaling matrix
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - observatory/scaling.py
+      - .github/workflows/scaling.yml
+permissions:
+  contents: read
+jobs:
+  scaling:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+          - kind: index
+            cell: 0
+          - kind: index
+            cell: 1
+          - kind: index
+            cell: 2
+          - kind: index
+            cell: 3
+          - kind: index
+            cell: 4
+          - kind: graph
+            cell: 0
+          - kind: graph
+            cell: 1
+          - kind: graph
+            cell: 2
+          - kind: graph
+            cell: 3
+          - kind: graph
+            cell: 4
+          - kind: graph
+            cell: 5
+          - kind: receipts
+            cell: 0
+          - kind: receipts
+            cell: 1
+          - kind: receipts
+            cell: 2
+          - kind: receipts
+            cell: 3
+          - kind: receipts
+            cell: 4
+          - kind: receipts
+            cell: 5
+          - kind: receipts
+            cell: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m observatory.scaling ${{ matrix.kind }} ${{ matrix.cell }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scaling-${{ matrix.kind }}-${{ matrix.cell }}
+          path: benchmarks/scaling/*.json
+          if-no-files-found: error

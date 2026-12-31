@@ -44,7 +44,7 @@ def git(repo,*args):
 def git_index_trial(files=200,existing=2000,repetitions=10):
     """Mechanism-only reproduction: sequential versus batched index writes.
     No upstream code, no network and no credentials. Identical tree gate."""
-    if not 1<=files<=1000 or not 1<=existing<=20000 or not 3<=repetitions<=30:raise ValueError('workload outside bounds')
+    if not 1<=files<=1000 or not 1<=existing<=200000 or not 3<=repetitions<=30:raise ValueError('workload outside bounds')
     pairs=[]
     with tempfile.TemporaryDirectory() as d:
         git(d,'init','-q'); blob=subprocess.run(['git','-C',d,'hash-object','-w','--stdin'],input=b'fixture',stdout=subprocess.PIPE,check=True).stdout.decode().strip()

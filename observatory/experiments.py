@@ -4,7 +4,7 @@ from pathlib import Path
 from .benchmarks import summarize, git
 
 def graph_trial(commits=20000, queries=200, pairs=5):
-    if not 100<=commits<=30000 or not 1<=queries<=400 or not 3<=pairs<=10: raise ValueError('bounds')
+    if not 100<=commits<=50000 or not 1<=queries<=1000 or not 3<=pairs<=10: raise ValueError('bounds')
     rng=random.Random(311061)
     with tempfile.TemporaryDirectory() as d:
         git(d,'init','--bare','-q')

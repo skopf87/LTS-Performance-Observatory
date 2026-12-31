@@ -1,0 +1,46 @@
+diff --git a/tests/test_site_batch.sh b/tests/test_site_batch.sh
+index d11b1d5936dd6..76e0c775b8cd0 100644
+--- a/tests/test_site_batch.sh
++++ b/tests/test_site_batch.sh
+@@ -1113,7 +1113,10 @@ rm -f "$fx/origin.git/hooks/pre-receive"
+ # nothing lands, nothing is reported.
+ setup
+ d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; printf '%s' "first" > "$d/c/statements/rs1.lean"; git -C "$d/c" add -A
+-bot -C "$d/c" commit -qm "$(printf '[site] 1 files (claim c4)\n\nReceipt: 12 statements/rs1.lean alice')" && git -C "$d/c" push -q origin main; rm -rf "$d"
++bot -C "$d/c" commit -qm "$(printf '[site] 1 files (claim c4)\n\nReceipt: 12 statements/rs1.lean alice')"
++# Even a newer matching receipt must not hide the older conflict.
++printf '%s' second > "$d/c/statements/rs2.lean"; git -C "$d/c" add -A
++bot -C "$d/c" commit -qm "$(printf '[site] 1 files (claim c5)\n\nReceipt: 12 statements/rs2.lean bob')" && git -C "$d/c" push -q origin main; rm -rf "$d"
+ before=$(git --git-dir="$fx/origin.git" rev-parse main)
+ claim <<'EOF'
+ 12 statements/rs2.lean bob second
+diff --git a/tools/site_batch.sh b/tools/site_batch.sh
+index a21aa97d6458e..4a7c611d2fec6 100644
+--- a/tools/site_batch.sh
++++ b/tools/site_batch.sh
+@@ -2727,11 +2727,15 @@ same_receipt() {
+ # to another author of the same file. Then nothing lands, nothing is reported (the claim lapses; every run stops here)
+ # until the site's log is put right (docs/site-submissions.md): landing would put two files under one receipt's link,
+ # and recognising the old landing as this receipt's would credit its author for someone else's file.
++# Read history once for both checks below. Keep every match in landing order, including duplicate numbers.
++# Filing-order checks still need the full history for prerequisites outside this claim.
++printf '%s\n' "${SEQ[@]}" | awk 'FILENAME == "-" { wanted[$1 + 0] = 1; next } ($1 + 0) in wanted' - "$BC/landed-receipts" > "$BC/claim-receipts" ||
++  die "cannot select earlier receipts for this claim"
+ reused=""
+ for (( i = 0; i < N; i++ )); do
+   while read -r _ lp lh lx lc _; do
+     same_receipt "$i" "$lp" "$lh" "$lx" "$lc" || reused+="receipt ${SEQ[$i]} (${PATHS[$i]}, ${HANDLE[$i]}) landed on main as $lp by $lh in $lc; "
+-  done < <(awk -v s="${SEQ[$i]}" '$1 == s' "$BC/landed-receipts")
++  done < <(awk -v s="${SEQ[$i]}" '$1 == s' "$BC/claim-receipts")
+ done
+ if [[ -n $reused ]]; then
+   # (nothing is reported then, not even a give-back: the record for the claim job's give-back goes first)
+@@ -2747,7 +2751,7 @@ for (( i = 0; i < N; i++ )); do
+     named=1
+     # (round 12: and the commit changed the file against its first parent: a landing, not a commit that still holds it)
+     if [[ -n $lcl ]] && claim_held "$i" "$lcl" && changed_in "$lc" "$lp"; then c=$lc; break; fi
+-  done < <(awk -v s="${SEQ[$i]}" '$1 == s' "$BC/landed-receipts")
++  done < <(awk -v s="${SEQ[$i]}" '$1 == s' "$BC/claim-receipts")
+   if ! [[ $c =~ ^[0-9a-f]{40}$ ]]; then
+     [[ -z $named ]] || log "receipt ${SEQ[$i]}: a commit on main names it, but not from a claim that held it: not taken as landed"
+     continue

@@ -1,0 +1,75 @@
+{
+  "baseline": "5ba4fba9a1fb1114bb0c3d78f2c9ddc8853343e5",
+  "checked_at": "2026-12-31",
+  "method": "Read-only exact old-hunk context matching; not git apply or executable validation.",
+  "rows": [
+    {
+      "pr": 188728,
+      "head": "194a95d5ef4638c1e831235c747ad0e9dd8f52e0",
+      "state": "open",
+      "mergeable": false,
+      "hunks": [
+        {
+          "path": "tools/batch_pr.sh",
+          "context_matches": false
+        }
+      ],
+      "all_contexts_match": false
+    },
+    {
+      "pr": 401590,
+      "head": "0bd1313687fdfe1420fa2959cfacceef4f4a23dd",
+      "state": "open",
+      "mergeable": false,
+      "hunks": [
+        {
+          "path": "tests/test_batch_group_rebase.sh",
+          "context_matches": true
+        },
+        {
+          "path": "tools/batch_lib.sh",
+          "context_matches": true
+        },
+        {
+          "path": "tools/batch_lib.sh",
+          "context_matches": true
+        }
+      ],
+      "all_contexts_match": true
+    },
+    {
+      "pr": 311061,
+      "head": "d9927e717bea1ae492239dccb7142407b4083cde",
+      "state": "open",
+      "mergeable": false,
+      "hunks": [
+        {
+          "path": "tools/batch_check.sh",
+          "context_matches": true
+        }
+      ],
+      "all_contexts_match": true
+    },
+    {
+      "pr": 407911,
+      "head": "06493b967ab642e929eb05a127e50916e6b891eb",
+      "state": "open",
+      "mergeable": false,
+      "hunks": [
+        {
+          "path": "tests/test_site_batch.sh",
+          "context_matches": true
+        },
+        {
+          "path": "tools/site_batch.sh",
+          "context_matches": true
+        },
+        {
+          "path": "tools/site_batch.sh",
+          "context_matches": true
+        }
+      ],
+      "all_contexts_match": true
+    }
+  ]
+}

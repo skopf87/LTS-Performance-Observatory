@@ -8,3 +8,9 @@ class PerformancePage(unittest.TestCase):
     def test_worker(self):
         r={'evidence':'actual_upstream_store_real_lean_serial_workload','status':'completed','scenario':'shared','summary':{'baseline':{'total_s':10},'reuse':{'total_s':12}},'rows':[]}
         s=render({'reports':[{'run':123,'report':r}]});self.assertIn('+20.00%',s);self.assertIn('Shared',s)
+
+    def test_upstream_pr_links(self):
+        s=render({});p=Links();p.feed(s)
+        for pr in (407911,407913,329372,344302,161905,162891,401590,311061,188728,164271):
+            self.assertIn('https://github.com/lefttosolve2/open-math-agents/pull/'+str(pr),p.links)
+        self.assertIn('class="chartrow"><span><a href="https://github.com/lefttosolve2/open-math-agents/pull/',s)

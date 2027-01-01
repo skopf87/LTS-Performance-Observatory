@@ -22,3 +22,7 @@ Fifteen verified merged candidates in benchmarks/merged-infra.json. First three 
 Group A: original CI suites 331403 and 405176 configured; remaining CI critical path analysis pending. All 15 merge first-parent pins recorded. First three merged-component tests completed.
 
 Phase 11 expansion: exact component fixtures for 331051, 336571, 299200 and 342327 configured. CI suite jobs ongoing. Remaining six candidates need dedicated tests (411750, 332531, 338047, 411314, 224814, 344302).
+
+## Maintainer priorities
+
+Phase 12 local landing resilience; Phase 13 checked-state recovery; Phase 14 batch scheduling replay (configured, results pending). See [batch scheduling](BATCH-SCHEDULING.md). Next: Git reads per merged PR and dashboard contextualization.

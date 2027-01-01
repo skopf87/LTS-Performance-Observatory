@@ -6,9 +6,10 @@ from urllib.request import urlopen,Request
 import json,os,re,shutil,subprocess,sys,time,html
 
 ROOT=Path(__file__).resolve().parents[1]
-PAGES=('index.html','history.html','performance.html','benchmarks.html','results.html')
+PAGES=('index.html','prs.html','rankings.html','telemetry.html','history.html','performance.html','benchmarks.html','results.html')
 FILES=(*PAGES,'benchmark-results.json','snapshot.json','history.json','site.css')
-NAV=(('index.html','Overview'),('history.html','History (7 / 30 days)'),('performance.html','PR performance'),('results.html','Raw benchmark reports'),('benchmarks.html','PR inventory'),('https://github.com/skopf87/LTS-Performance-Observatory','Source & methodology'))
+NAV=(('index.html','Overview'),('prs.html','Pull requests'),('rankings.html','Rankings'),('history.html','Trends'))
+MORE=(('telemetry.html','Proof telemetry'),('performance.html','Benchmark details'),('performance.html#merged-infra','Merged infrastructure'),('results.html','Raw reports'),('benchmarks.html','Original inventory'),('https://github.com/skopf87/LTS-Performance-Observatory','Methodology'))
 
 class Links(HTMLParser):
     def __init__(self):
@@ -20,6 +21,8 @@ class Links(HTMLParser):
 
 def decorate(s,name,revision):
     nav='<nav class="site-nav" aria-label="Dashboard navigation">'+''.join('<a href="'+html.escape(url,quote=True)+'"'+(' aria-current="page"' if url==name else '')+'>'+html.escape(label)+'</a>' for url,label in NAV)+'</nav>'
+    nav += '<details class="resources"><summary>Resources</summary>' + ''.join(
+        '<a href="'+url+'">'+label+'</a>' for url,label in MORE) + '</details>'
     tags='<meta name="observatory-revision" content="'+revision+'"><link rel="stylesheet" href="site.css?v='+revision[:12]+'">'
     if 'name="color-scheme"' not in s:tags='<meta name="color-scheme" content="dark">'+tags
     if '</head>' in s:s=s.replace('</head>',tags+'</head>',1)
@@ -51,7 +54,15 @@ def build():
     build_performance()
     dest=ROOT/'public';dest.mkdir(exist_ok=True)
     revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+    from .explorer import render
+    shell = render()
     for name in FILES:
+        if name in ('index.html','prs.html','rankings.html'):
+            (dest/name).write_text(shell)
+            continue
+        if name == 'telemetry.html':
+            shutil.copyfile(ROOT/'dashboard/index.html',dest/name)
+            continue
         shutil.copyfile(ROOT/'dashboard'/name,dest/name)
     for name in PAGES:
         p=dest/name;p.write_text(decorate(p.read_text(),name,revision))

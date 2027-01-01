@@ -1,0 +1,4 @@
+case,seed,size,policy,reason,landed,wait_s,wall_ms,fetch,push,probe,http,refused,races,builds,git_ops,invalidated,rechecks,stale_pending,recovery_s,after_window_s,trace
+combined30,7,1,batch,landed,1,1448,880.242,19,5,4,29,15,1,2,48,1,1,0,178,,F0 R70 F71 F143 P304 F319 F380 F504 F676 F830 P956 F961 F1032 P1189 F1209 F1270
+combined30,7,4,batch,landed,4,1448,1224.071,19,5,4,29,15,1,2,60,1,1,0,178,,F0 R70 F71 F143 P304 F319 F380 F504 F676 F830 P956 F961 F1032 P1189 F1209 F1270
+combined30,7,12,batch,landed,12,1448,1370.356,19,5,4,29,15,1,2,92,1,1,0,178,,F0 R70 F71 F143 P304 F319 F380 F504 F676 F830 P956 F961 F1032 P1189 F1209 F1270

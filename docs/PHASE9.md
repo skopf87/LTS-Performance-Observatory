@@ -13,3 +13,7 @@ The collector is read-only against upstream. Its first pass requests seven UTC c
 ## Artifact storage policy
 
 Keep the newest three complete state/public pairs and one latest SQLite state per UTC day for the most recent seven calendar days (overlap deduplicated). The current successful upload pair is mandatory before deletion. Only exact telemetry-state and telemetry-public names belonging to verified main Phase 9 runs are eligible. Phase 8.8's pinned public input (53128407832) is exempt until natural expiry. Benchmark and Pages artifacts are untouched. Cleanup has actions:write only in a separate job; a cleanup failure does not invalidate fresh collected data. Old runs beyond the bounded listing expire naturally. No change to the 30-day observation window or half-hour schedule. At current sizes, conservative bound about 25 MB plus pinned replay input, subject to database growth and successful cleanup.
+
+## Mandatory upstream load policy
+
+See [upstream access policy](UPSTREAM-ACCESS.md). The scheduled collector is REST-only, with an 80/40 request cap, persistent throttle cooldown and in-run listing reuse. No periodic Git transport to upstream.

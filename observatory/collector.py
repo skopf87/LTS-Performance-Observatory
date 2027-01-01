@@ -1,5 +1,5 @@
 """Bounded, GET-only GitHub REST collection and optional local first-parent import."""
-import io,json,os,re,subprocess,urllib.error,urllib.parse,urllib.request,zipfile
+import io,json,os,re,subprocess,time,urllib.error,urllib.parse,urllib.request,zipfile
 from .core import *
 REPO='lefttosolve2/open-math-agents'
 API='https://api.github.com'
@@ -16,7 +16,7 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
 
 class Client:
     def __init__(self,max_requests=100,token=None):
-        self.remaining=max_requests; self.token=token or os.getenv('GITHUB_TOKEN') or os.getenv('GH_TOKEN'); self.opener=urllib.request.build_opener(SafeRedirect()); self.calls=0
+        self.remaining=max_requests; self.token=token or os.getenv('GITHUB_TOKEN') or os.getenv('GH_TOKEN'); self.opener=urllib.request.build_opener(SafeRedirect()); self.calls=0; self.cooldown_until=0
     def get(self,path,params=None,binary=False,limit=16*1024*1024):
         if self.remaining<=0: raise Budget('request budget exhausted')
         if not path.startswith('/repos/'+REPO+'/'): raise ValueError('only upstream repository GETs are allowed')
@@ -27,13 +27,24 @@ class Client:
         try:
             with self.opener.open(urllib.request.Request(url,headers=h,method='GET'),timeout=30) as r:
                 n=r.headers.get('X-RateLimit-Remaining');
-                if n is not None and n.isdigit() and int(n)<5: self.remaining=0
+                if n is not None and n.isdigit() and int(n)<5:
+                    self.remaining=0;self.cooldown_until=self.cooldown(r.headers)
                 data=r.read(limit+1)
                 if len(data)>limit: raise ValueError('response exceeds byte cap')
                 return data if binary else json.loads(data)
         except urllib.error.HTTPError as e:
-            if e.code in (403,429): raise Budget(f'GitHub refused or throttled requests (HTTP {e.code}); retry later according to server headers') from None
+            if e.code in (403,429):
+                self.remaining=0;self.cooldown_until=self.cooldown(e.headers)
+                raise Budget(f'GitHub refused or throttled requests (HTTP {e.code}); collection stopped until next eligible run') from None
             raise RuntimeError(f'HTTP {e.code} for {path}') from None
+    @staticmethod
+    def cooldown(headers):
+        now=time.time();until=now+1800
+        retry=headers.get('Retry-After','')
+        reset=headers.get('X-RateLimit-Reset','')
+        if retry.isdigit():until=max(until,now+int(retry))
+        if reset.isdigit() and headers.get('X-RateLimit-Remaining')=='0':until=max(until,int(reset))
+        return until
     def pages(self,path,params,key=None,max_pages=10):
         for page in range(1,max_pages+1):
             data=self.get(path,{**params,'per_page':100,'page':page}); rows=data[key] if key else data
@@ -191,7 +202,7 @@ def collect(db,since,until,max_requests,workflows):
     return c.calls
 
 def import_git(db,repo_dir,ref,since,until,max_commits=10000):
-    env={**os.environ,'GIT_NO_LAZY_FETCH':'1','GIT_TERMINAL_PROMPT':'0','GIT_OPTIONAL_LOCKS':'0'}
+    env={**os.environ,'GIT_NO_LAZY_FETCH':'1','GIT_TERMINAL_PROMPT':'0','GIT_OPTIONAL_LOCKS':'0','GIT_ALLOW_PROTOCOL':'file'}
     def git(*args):return subprocess.check_output(['git','-C',str(repo_dir),*args],env=env,stderr=subprocess.PIPE,timeout=60)
     tip=git('rev-parse','--verify',ref+'^{commit}').decode().strip()
     if not sha(tip):raise ValueError('invalid commit')

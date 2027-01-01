@@ -11,3 +11,5 @@ This is a public research repository. Do not put credentials, private submission
 - The repository audit workflow checks reachable Git objects, current files and the local SQLite bytes for common secret patterns and sensitive filenames, reporting locations and rule names without printing matched values. Binary/compressed objects and custom credential formats may evade detection; workflow logs, external artifacts and unreachable server objects are outside its scope.
 
 If you discover a possible credential, do not paste it publicly. Notify the repository owner privately through an appropriate contact method and revoke/rotate the affected credential. Deleting a file alone does not remove a secret from history.
+
+Scheduled upstream collection and load tests must comply with [upstream access and load policy](docs/UPSTREAM-ACCESS.md).

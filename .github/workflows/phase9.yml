@@ -7,6 +7,8 @@ on:
     branches: [main]
     paths:
       - observatory/telemetry.py
+      - observatory/collector.py
+      - observatory/collector_guard.py
       - observatory/history_page.py
       - observatory/telemetry_retention.py
       - .github/workflows/phase9.yml
@@ -39,7 +41,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           LTS_READ_TOKEN: ${{ secrets.LTS_READ_TOKEN }}
-        run: python -m observatory.telemetry state telemetry-public
+        run: python -m observatory.collector_guard state telemetry-public
       - uses: actions/upload-artifact@v4
         with:
           name: telemetry-state

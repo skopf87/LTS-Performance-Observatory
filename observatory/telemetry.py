@@ -41,7 +41,7 @@ def collect_one_batch(db,c,run):
     # Listing is attached to a trusted run. GitHub must report the same run in artifact metadata.
     r=import_batch_zip(db,raw,run,a)
     return {'artifact':aid,'state':'imported','rows':r['rows'],'name':a['name']}
-def scan_day(db,c,day,lane,refresh=False,with_samples=True):
+def scan_day(db,c,day,lane,refresh=False,with_samples=True,listing_cache=None):
     key=f'{day}:{lane}';state=meta(db,'phase9_days',{})
     old=state.get(key,{})
     if not refresh and old.get('listed_at') and old.get('sample_status') in ('imported','already imported','no completed run','expired'):return
@@ -51,7 +51,10 @@ def scan_day(db,c,day,lane,refresh=False,with_samples=True):
     try:
         # Metadata is a bounded latest-20 sample; total_count is GitHub's reported
         # run count for the creation-date filter, NOT completed proof count.
-        data=c.get(BASE+f'/actions/workflows/{lane}.yml/runs',{'created':lo+'..'+hi,'per_page':20,'page':1})
+        if listing_cache is not None and key in listing_cache:data=listing_cache[key]
+        else:
+            data=c.get(BASE+f'/actions/workflows/{lane}.yml/runs',{'created':lo+'..'+hi,'per_page':20,'page':1})
+            if listing_cache is not None:listing_cache[key]=data
         runs=[r for r in data.get('workflow_runs',[]) if trusted(r,lane)]
         entry.update(listed_at=now(),reported_run_count=data.get('total_count'),listed_runs=len(runs),completed_in_sample=sum(r.get('status')=='completed' for r in runs),source=f'https://github.com/{REPO}/actions/workflows/{lane}.yml',sample_status='metadata only')
         completed=[r for r in runs if r.get('status')=='completed']
@@ -221,18 +224,21 @@ def collect(state,dest):
     older=unlisted+retry
     selected=list(dict.fromkeys(recent+([] if first else older[:2])))
     token=os.getenv('LTS_READ_TOKEN') or os.getenv('GITHUB_TOKEN')
-    c=Client(140 if token else 48,token=token);c.token=token
+    c=Client(80 if token else 40,token=token);c.token=token
+    listing_cache={}
+    cooldown=meta(db,'phase9_cooldown_until',0)
+    if time.time()<cooldown:c.remaining=0
     # First pass metadata across the selected range, then selected source samples.
     for day in selected:
         for lane in LANES:
-            scan_day(db,c,day,lane,refresh=day in calendar[:2],with_samples=False)
+            scan_day(db,c,day,lane,refresh=day in calendar[:2],with_samples=False,listing_cache=listing_cache)
     marker_scan(db,c)
     cutoff=calendar[-1]+'T00:00:00Z'
     publication_scan(db,c,cutoff)
     for day in selected:
         for lane in LANES:
             if c.remaining<10:break
-            scan_day(db,c,day,lane,refresh=day in calendar[:2],with_samples=True)
+            scan_day(db,c,day,lane,refresh=day in calendar[:2],with_samples=True,listing_cache=listing_cache)
     # Enrich a few observed accepted revisions with exact merge evidence.
     for r in db.execute("SELECT payload FROM events WHERE category='check' ORDER BY ts DESC LIMIT 100"):
         if c.remaining<8:break
@@ -243,10 +249,11 @@ def collect(state,dest):
             status(db,f'pr:{pr}','partial',err(e));db.commit()
             if isinstance(e,Budget):c.remaining=0
         break
+    if c.cooldown_until:put(db,'phase9_cooldown_until',c.cooldown_until)
     # A rolling 30-day detail store; original checked-in pilot remains available.
     db.execute('DELETE FROM events WHERE ts<?',(instant(cutoff),));db.commit()
     days={k:v for k,v in meta(db,'phase9_days',{}).items() if v.get('day') in calendar};put(db,'phase9_days',days)
-    collection={'requested_days':selected,'api_calls':c.calls,'remaining_budget':c.remaining,'auth_mode':'configured read token' if os.getenv('LTS_READ_TOKEN') else 'workflow token' if token else 'anonymous','initial_backfill':first}
+    collection={'requested_days':selected,'api_calls':c.calls,'remaining_budget':c.remaining,'auth_mode':'configured read token' if os.getenv('LTS_READ_TOKEN') else 'workflow token' if token else 'anonymous','initial_backfill':first,'request_cap':80 if token else 40,'upstream_transport':'REST GET only','git_transport_calls':0,'cooldown_until':max(cooldown,c.cooldown_until)}
     history=aggregate(snapshot(db),days,meta(db,'phase9_markers',{}),meta(db,'phase9_publication_cursor',{}),calendar,collection)
     (dest/'history.json').write_text(json.dumps(history,ensure_ascii=False,allow_nan=False,indent=2))
     from .history_page import render

@@ -52,6 +52,10 @@ Actual-code experiments use pinned upstream source and original patches in isola
 
 [History — 7 / 30 UTC days](https://skopf87.github.io/LTS-Performance-Observatory/history.html). The bounded collector runs on a 30-minute schedule, retains state between runs, and progressively extends historical windows. Missing data are explicit; sampled observations are not complete production throughput. See [Phase 9 methodology](docs/PHASE9.md) and [collection runs](https://github.com/skopf87/LTS-Performance-Observatory/actions/workflows/phase9.yml).
 
+## Upstream access policy
+
+Scheduled collection is REST-only, with no upstream Git clone or fetch. Load tests target local repositories. See [mandatory upstream access and load policy](docs/UPSTREAM-ACCESS.md).
+
 ## Read-only collection
 
 ```sh

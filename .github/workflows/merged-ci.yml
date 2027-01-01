@@ -1,0 +1,29 @@
+name: Merged CI test suite before-after benchmarks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - observatory/merged_ci.py
+      - .github/workflows/merged-ci.yml
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: [331403, 405176]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -q && sudo apt-get install -y bubblewrap jq
+      - run: python -m observatory.merged_ci ${{ matrix.pr }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: merged-${{ matrix.pr }}
+          path: benchmarks/merged-${{ matrix.pr }}.json

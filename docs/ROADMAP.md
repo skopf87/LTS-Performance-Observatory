@@ -7,14 +7,16 @@
 | 5 PR inventory and mechanism scaling | Initial selected set complete | Refresh discovery, record overlap and evidence |
 | 6 actual PR code | Selected benchmarks complete | Remaining integration and conflict resolution |
 | 7 Lean validation | Selected real-toolchain and mock experiments complete | Larger realistic staging, full checker, cache transfer, worker slicing |
-| 8 combined worker benchmarking | 8.3 validated; 8.4–8.5 initial matrix complete; 8.5.1 fixture defect identified; corrected repeat validated; 8.6 four-arm serial pipeline validated; 8.7 isolated runner scaling validated; 8.8 selection validated; real Lean execution pending | Same revisions, equivalent verdicts, representative workload, paired resource measurements |
+| 8 combined worker benchmarking | 8.3 validated; 8.4–8.5 initial matrix complete; 8.5.1 fixture defect identified; corrected repeat validated; 8.6 four-arm serial pipeline validated; 8.7 isolated runner scaling validated; 8.8 completed; receipt-only fastest in all three selected blocks | Same revisions, equivalent verdicts, representative workload, paired resource measurements |
 | 9 continuous monitoring | Implemented; first 7-day collection and deployment successful, partial coverage | Bounded read-only collection, incremental updates, published coverage |
 | 10 maintainer reports | Maintainer evaluation published; descriptive operational comparison implemented; causal impact unestablished | Reproducible evidence, uncertainty, measured operational impact |
 
 Priorities: ingest existing benchmark reports, evaluate combined receipt improvements in worker context, quantify reuse frequency, measure real cache restoration, adapt fetch slicing without changing routing, and assess throughput by accepted proof revision and publication. Avoid treating historical observations as comprehensive or summing isolated savings.
 
-Next: validate 8.8 execution and append results; monitor operational coverage; Phase 11 discovery and Phase 12 benchmark automation. See [maintainer evaluation](MAINTAINER-EVALUATION.md). See [fixture diagnosis](PHASE8-FIXTURE-DIAGNOSIS.md) and [telemetry scope](PHASE9.md).
+Next: complete merged infrastructure comparison; monitor operational coverage; Phase 11 discovery and Phase 12 benchmark automation. See [maintainer evaluation](MAINTAINER-EVALUATION.md). See [fixture diagnosis](PHASE8-FIXTURE-DIAGNOSIS.md) and [telemetry scope](PHASE9.md).
 
 ## Merged infrastructure extension
 
 Fifteen verified merged candidates in benchmarks/merged-infra.json. First three exact parent/merge component tests configured; remaining twelve require dedicated fixtures and verified first-parent pins. Separate local measurements from hosted operational trends. See docs/MERGED-INFRA.md.
+
+Group A: original CI suites 331403 and 405176 configured; remaining CI critical path analysis pending. All 15 merge first-parent pins recorded. First three merged-component tests completed.

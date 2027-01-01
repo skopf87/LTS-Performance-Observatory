@@ -1,0 +1,30 @@
+name: Phase 14 scheduling sensitivity
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - observatory/batch_scheduling_v2.py
+      - .github/workflows/phase14-sensitivity.yml
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Capture pinned queue inputs (seven bounded REST requests)
+        run: python -m observatory.batch_snapshot /tmp/batch-input
+      - name: Offline sensitivity replay
+        run: |
+          mkdir -p /tmp/batch-results
+          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups -- python -m observatory.batch_scheduling_v2 /tmp/batch-input /tmp/batch-results
+          cp /tmp/batch-input/manifest.json /tmp/batch-results/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase14-sensitivity
+          path: /tmp/batch-results/
+          retention-days: 30

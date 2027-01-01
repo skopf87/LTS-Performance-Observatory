@@ -1,0 +1,19 @@
+name: Phase 14 explicit input capture
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m observatory.batch_snapshot /tmp/batch-input
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase14-input
+          path: /tmp/batch-input/
+          retention-days: 30

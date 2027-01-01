@@ -1,13 +1,14 @@
 name: Phase 14 scheduling sensitivity
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - observatory/batch_scheduling_v2.py
-      - .github/workflows/phase14-sensitivity.yml
+    inputs:
+      input_run:
+        description: 'Successful explicit input capture run ID in this repository'
+        required: true
+        type: string
 permissions:
   contents: read
+  actions: read
 jobs:
   replay:
     runs-on: ubuntu-latest
@@ -16,8 +17,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Capture pinned queue inputs (seven bounded REST requests)
-        run: python -m observatory.batch_snapshot /tmp/batch-input
+      - name: Restore previously captured Observatory input (no upstream requests)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_RUN: ${{ inputs.input_run }}
+        run: |
+          set -euo pipefail
+          [[ "$INPUT_RUN" =~ ^[0-9]+$ ]]
+          gh run download "$INPUT_RUN" --name phase14-input --dir /tmp/batch-input
+          python -m observatory.batch_snapshot verify /tmp/batch-input
       - name: Offline sensitivity replay
         run: |
           mkdir -p /tmp/batch-results

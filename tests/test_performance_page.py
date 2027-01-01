@@ -14,3 +14,13 @@ class PerformancePage(unittest.TestCase):
         for pr in (407911,407913,329372,344302,161905,162891,401590,311061,188728,164271):
             self.assertIn('https://github.com/lefttosolve2/open-math-agents/pull/'+str(pr),p.links)
         self.assertIn('class="chartrow"><span><a href="https://github.com/lefttosolve2/open-math-agents/pull/',s)
+
+    def test_merged_section_visible(self):
+        r={'evidence':'exact_merged_revision_component','pr':334482,'status':'completed','rows':[{'before':{'fetches':5},'after':{'fetches':1}}],'timings':{'baseline_median_s':.07,'treatment_median_s':.06,'median_paired_reduction_pct':14.3}}
+        s=render({'reports':[{'run':123,'report':r}]})
+        self.assertIn('id="merged-infra"',s)
+        self.assertIn('href="#merged-infra"',s)
+        self.assertIn('1 independently tested / 15 merged PRs',s)
+        self.assertIn('Local Git fetches: 5 → 1',s)
+        self.assertIn('Awaiting independent benchmark',s)
+        self.assertLess(s.index('id="merged-infra"'),s.index('Measured runtime reductions'))

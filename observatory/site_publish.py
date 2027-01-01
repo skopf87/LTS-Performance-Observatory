@@ -77,6 +77,7 @@ def live():
                 if name in ('',*PAGES):
                     if ('name="observatory-revision" content="'+revision+'"').encode() not in b:raise ValueError('stale or competing deployment: '+name)
                     if b'color-scheme" content="dark"' not in b:raise ValueError('dark mode marker missing: '+name)
+                    if name=='performance.html' and b'id="merged-infra"' not in b:raise ValueError('merged infrastructure section missing')
                 elif name.endswith('.json'):json.loads(b)
                 elif name=='site.css' and b'color-scheme:dark' not in b:raise ValueError('theme CSS missing')
                 checked[name or '/']=status

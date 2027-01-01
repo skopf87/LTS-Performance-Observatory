@@ -2,7 +2,7 @@
 
 Independent, reproducible infrastructure benchmarking and read-only performance telemetry for [Left to Solve / open-math-agents](https://github.com/lefttosolve2/open-math-agents). This is a community research project, not an official service or a production performance guarantee.
 
-**Latest findings — 31 December 2026.** [Detailed results and limitations](docs/BENCHMARK-RESULTS.md) · [Benchmark workflows](../../actions) · [Roadmap](docs/ROADMAP.md) · [Security and data handling](SECURITY.md)
+**Latest findings — 1 January 2027.** [Maintainer evaluation](docs/MAINTAINER-EVALUATION.md) · [Detailed results and limitations](docs/BENCHMARK-RESULTS.md) · [Benchmark workflows](https://github.com/skopf87/LTS-Performance-Observatory/actions) · [Roadmap](docs/ROADMAP.md) · [Security and data handling](SECURITY.md)
 
 [Interactive PR performance comparison and charts](https://skopf87.github.io/LTS-Performance-Observatory/performance.html)
 
@@ -10,10 +10,10 @@ Independent, reproducible infrastructure benchmarking and read-only performance 
 
 | Optimization | Independent measurement | Evidence / status |
 |---|---|---|
-| [#329372](https://github.com/lefttosolve2/open-math-agents/pull/329372) Mathlib metadata compaction | 590.75 → 28.51 MB compressed Git metadata (−95.17%) | Real Mathlib; 8,993 Lake jobs up to date; [run](../../actions/runs/52984971249) |
-| [#407911](https://github.com/lefttosolve2/open-math-agents/pull/407911) + [#407913](https://github.com/lefttosolve2/open-math-agents/pull/407913) receipt processing | 9.447 → 0.825 s (−91.29%, 11.45×) | Actual patches, controlled fixture; [run](../../actions/runs/52982482317) |
-| [#344302](https://github.com/lefttosolve2/open-math-agents/pull/344302) prerequisite reuse | 10.508 → 3.340 s dependency build (−68.21%) | Real Lean and kernel replay; [run](../../actions/runs/52984971249) |
-| [#311061](https://github.com/lefttosolve2/open-math-agents/pull/311061) commit graph | Silent no-graph result in shallow Git; alternative 6.486 → 1.676 s | Actual routing differs for older submissions; **not ready**; [diagnostic](../../actions/runs/52978874559), [routing](../../actions/runs/52981757805) |
+| [#329372](https://github.com/lefttosolve2/open-math-agents/pull/329372) Mathlib metadata compaction | 590.75 → 28.51 MB compressed Git metadata (−95.17%) | Real Mathlib; 8,993 Lake jobs up to date; [run](https://github.com/skopf87/LTS-Performance-Observatory/actions/runs/52984971249) |
+| [#407911](https://github.com/lefttosolve2/open-math-agents/pull/407911) + [#407913](https://github.com/lefttosolve2/open-math-agents/pull/407913) receipt processing | 9.447 → 0.825 s (−91.29%, 11.45×) | Actual patches, controlled fixture; [run](https://github.com/skopf87/LTS-Performance-Observatory/actions/runs/52982482317) |
+| [#344302](https://github.com/lefttosolve2/open-math-agents/pull/344302) prerequisite reuse | 10.508 → 3.340 s dependency build (−68.21%) | Real Lean and kernel replay; [run](https://github.com/skopf87/LTS-Performance-Observatory/actions/runs/52984971249) |
+| [#311061](https://github.com/lefttosolve2/open-math-agents/pull/311061) commit graph | Silent no-graph result in shallow Git; alternative 6.486 → 1.676 s | Actual routing differs for older submissions; **not ready**; [diagnostic](https://github.com/skopf87/LTS-Performance-Observatory/actions/runs/52978874559), [routing](https://github.com/skopf87/LTS-Performance-Observatory/actions/runs/52981757805) |
 
 These are component-level results. Do not sum percentages or extrapolate proofs/hour without workload frequency, overlap, and worker-level evidence.
 
@@ -21,16 +21,16 @@ These are component-level results. Do not sum percentages or extrapolate proofs/
 
 | PR | Result | Interpretation |
 |---|---|---|
-| #407911 alone | 14.384 → 0.675 s, −95.31% | Actual isolated receipt-filter code, synthetic input; [run](../../actions/runs/52978114695) (receipt job passed; separate graph job failed) |
-| #401590 group rebase | Integration tests passed; 4.584 → 4.702 s whole suite | Speedup inconclusive; [run](../../actions/runs/52982482317) |
-| #188728 Git index batching | Approximately 99% reduction in large synthetic fixtures | Original patch not independently integrated; [run](../../actions/runs/52974112117) |
-| #162891 selective staging | 10,002 → 2 files; 582 → 579 ms | Existing upstream Lean-parser implementation; runtime inconclusive; [run](../../actions/runs/52984971249) |
-| #161905 early duplicate rejection | 550 → 69 ms, −87.36% | Existing upstream behavior vs reconstructed eager-copy baseline, one duplicate scenario; [run](../../actions/runs/52986340612) |
-| #164271 fetch slicing | 1,700 → 85 simulated seconds until first slice returns | Adapted fetch-function prototype; no network or worker throughput claim; [run](../../actions/runs/52986340612) |
+| #407911 alone | 14.384 → 0.675 s, −95.31% | Actual isolated receipt-filter code, synthetic input; [run](https://github.com/skopf87/LTS-Performance-Observatory/actions/runs/52978114695) (receipt job passed; separate graph job failed) |
+| #401590 group rebase | Integration tests passed; 4.584 → 4.702 s whole suite | Speedup inconclusive; [run](https://github.com/skopf87/LTS-Performance-Observatory/actions/runs/52982482317) |
+| #188728 Git index batching | Approximately 99% reduction in large synthetic fixtures | Original patch not independently integrated; [run](https://github.com/skopf87/LTS-Performance-Observatory/actions/runs/52974112117) |
+| #162891 selective staging | 10,002 → 2 files; 582 → 579 ms | Existing upstream Lean-parser implementation; runtime inconclusive; [run](https://github.com/skopf87/LTS-Performance-Observatory/actions/runs/52984971249) |
+| #161905 early duplicate rejection | 550 → 69 ms, −87.36% | Existing upstream behavior vs reconstructed eager-copy baseline, one duplicate scenario; [run](https://github.com/skopf87/LTS-Performance-Observatory/actions/runs/52986340612) |
+| #164271 fetch slicing | 1,700 → 85 simulated seconds until first slice returns | Adapted fetch-function prototype; no network or worker throughput claim; [run](https://github.com/skopf87/LTS-Performance-Observatory/actions/runs/52986340612) |
 
 ## Dashboard and telemetry
 
-Public dashboard (GitHub Pages deployment): https://skopf87.github.io/LTS-Performance-Observatory/ — see [deployment status](../../actions/workflows/pages.yml). The offline fallback is [dashboard/index.html](dashboard/index.html) after downloading or cloning this repository. [dashboard/benchmarks.html](dashboard/benchmarks.html) is the original static 20-PR inventory, not an automatically refreshed result view.
+Public dashboard (GitHub Pages deployment): https://skopf87.github.io/LTS-Performance-Observatory/ — see [deployment status](https://github.com/skopf87/LTS-Performance-Observatory/actions/workflows/pages.yml). The offline fallback is [dashboard/index.html](dashboard/index.html) after downloading or cloning this repository. [dashboard/benchmarks.html](dashboard/benchmarks.html) is the original static 20-PR inventory, not an automatically refreshed result view.
 
 The historical pilot covers 14 actual census archives, 1,554 distinct batch verdict records, nine selected individual checks, 14 confirmed publications and 13 CI job observations. The window is 30 December 2026 UTC. Coverage is partial: these observations do not establish platform-wide proof rates. See [metric definitions](docs/METRICS.md), [history](docs/HISTORY.md) and [sources](docs/SOURCES.md).
 
@@ -50,7 +50,7 @@ Actual-code experiments use pinned upstream source and original patches in isola
 
 ## Historical and incremental telemetry (Phase 9)
 
-[History — 7 / 30 UTC days](https://skopf87.github.io/LTS-Performance-Observatory/history.html). The bounded collector runs on a 30-minute schedule, retains state between runs, and progressively extends historical windows. Missing data are explicit; sampled observations are not complete production throughput. See [Phase 9 methodology](docs/PHASE9.md) and [collection runs](../../actions/workflows/phase9.yml).
+[History — 7 / 30 UTC days](https://skopf87.github.io/LTS-Performance-Observatory/history.html). The bounded collector runs on a 30-minute schedule, retains state between runs, and progressively extends historical windows. Missing data are explicit; sampled observations are not complete production throughput. See [Phase 9 methodology](docs/PHASE9.md) and [collection runs](https://github.com/skopf87/LTS-Performance-Observatory/actions/workflows/phase9.yml).
 
 ## Read-only collection
 

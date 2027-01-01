@@ -22,7 +22,7 @@ ROWS=[
 def esc(x):return html.escape(str(x),quote=True)
 def source(run):return 'https://github.com/skopf87/LTS-Performance-Observatory/actions/runs/'+str(run)
 def prlinks(ids):return ' + '.join('<a href="https://github.com/lefttosolve2/open-math-agents/pull/'+p.strip()+'">#'+p.strip()+'</a>' for p in ids.split('+'))
-def render(data):
+def render(data,history=None):
     rows=[list(r) for r in ROWS]
     # The latest successful matrix is shown separately from the warm component benchmark.
     workers=[]
@@ -81,7 +81,12 @@ def render(data):
             v=a['total_s'];out.append('<div class="chartrow"><span>'+esc(mode.title())+'</span><div class="track"><div class="bar" style="width:'+str(v/mx*100)+'%"></div></div><strong class="num">'+f'{v:.2f} s'+'</strong></div>')
         out.append('<p>Repeated reductions: '+esc(r['replay']['observed_repeated_reductions'])+' / 8 · <a href="'+source(rid)+'">Source run</a></p>')
     if not replays:out.append('<p>Measurements pending.</p>')
-    out.append('</section><section class="panel"><h2>All measured PR findings</h2><div class="filters"><label>Search <input id="q" placeholder="PR or optimization"></label><label>Metric <select id="metric"><option value="">All</option><option>Runtime</option><option>Storage</option><option>Simulation</option></select></label><label>Evidence status <select id="status"><option value="">All</option>'+''.join('<option>'+esc(s)+'</option>' for s in sorted({r[7] for r in rows}))+'</select></label></div><div class="scroll"><table><thead><tr><th>PR / optimization</th><th>Metric</th><th>Before</th><th>After</th><th>Reduction</th><th>Evidence / status</th><th>Scope</th></tr></thead><tbody id="findings">')
+    from .operational_compare import compare
+    out.append('</section><section class="panel"><h2>Operational context around merges</h2><p>Three full UTC days on each side, excluding merge day and current day. Observed lower bounds only; differences in coverage, workload and concurrent merges prevent causal attribution. Daily medians are not pooled.</p><div class="scroll"><table><thead><tr><th>PR / merge day</th><th>Check days before / after</th><th>Observed accepted before / after</th><th>Publication days before / after</th><th>Observed publications before / after</th><th>Other merge markers</th></tr></thead><tbody>')
+    for r in compare(history or {}):
+        a,b=r['before'],r['after'];fmt=lambda k:esc(str(a[k] if a[k] is not None else '—')+' / '+str(b[k] if b[k] is not None else '—'))
+        out.append('<tr><td>'+prlinks(str(r['pr']))+' · '+esc(r['merge_day'])+'</td><td>'+fmt('check_days')+'</td><td>'+fmt('observed_accepted')+'</td><td>'+fmt('publication_days')+'</td><td>'+fmt('observed_publications')+'</td><td>'+esc(len(set(a['other_markers']+b['other_markers'])))+'</td></tr>')
+    out.append('</tbody></table></div><p><a href="history.html">Coverage and source observations</a> · <a href="https://github.com/skopf87/LTS-Performance-Observatory/blob/main/docs/MAINTAINER-EVALUATION.md">Maintainer evaluation and priorities</a></p></section><section class="panel"><h2>All measured PR findings</h2><div class="filters"><label>Search <input id="q" placeholder="PR or optimization"></label><label>Metric <select id="metric"><option value="">All</option><option>Runtime</option><option>Storage</option><option>Simulation</option></select></label><label>Evidence status <select id="status"><option value="">All</option>'+''.join('<option>'+esc(s)+'</option>' for s in sorted({r[7] for r in rows}))+'</select></label></div><div class="scroll"><table><thead><tr><th>PR / optimization</th><th>Metric</th><th>Before</th><th>After</th><th>Reduction</th><th>Evidence / status</th><th>Scope</th></tr></thead><tbody id="findings">')
     for ids,label,metric,before,after,unit,pct,evidence,status,run,note in rows:
         out.append('<tr data-metric="'+esc(metric)+'" data-status="'+esc(status)+'"><td>'+prlinks(ids)+'<br>'+esc(label)+'</td><td>'+esc(metric)+'</td><td>'+f'{before:.3g} '+esc(unit)+'</td><td>'+f'{after:.3g} '+esc(unit)+'</td><td>'+f'{pct:+.2f}%'+ '</td><td>'+esc(evidence)+'<br><span class="tag">'+esc(status)+'</span></td><td>'+esc(note)+' <a href="'+source(run)+'">Run</a></td></tr>')
     out.append('</tbody></table></div><p>Reduction is a reported paired estimate, so it may differ from the ratio of rounded medians. Negative means slower. Simulated and storage metrics are not runtime speedups.</p></section><p><a href="benchmarks.html">Full PR inventory</a> · <a href="results.html">Raw imported reports</a> · <a href="https://github.com/skopf87/LTS-Performance-Observatory/blob/main/docs/BENCHMARK-RESULTS.md">Methodology and limitations</a></p></main><script>const q=document.getElementById("q"),m=document.getElementById("metric"),s=document.getElementById("status");function filter(){for(const r of document.querySelectorAll("#findings tr"))r.hidden=!(r.textContent.toLowerCase().includes(q.value.toLowerCase())&&(!m.value||r.dataset.metric===m.value)&&(!s.value||r.dataset.status===s.value));}q.addEventListener("input",filter);m.addEventListener("change",filter);s.addEventListener("change",filter);</script></body></html>')
@@ -89,5 +94,6 @@ def render(data):
 def build():
     p=ROOT/'dashboard/benchmark-results.json'
     data=json.loads(p.read_text()) if p.exists() else {}
-    (ROOT/'dashboard/performance.html').write_text(render(data))
+    h=ROOT/'dashboard/history.json'
+    (ROOT/'dashboard/performance.html').write_text(render(data,json.loads(h.read_text()) if h.exists() else {}))
 if __name__=='__main__':build()

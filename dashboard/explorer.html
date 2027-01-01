@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LTS Performance Observatory</title>
+<style>
+*{box-sizing:border-box}
+body.app{--surface:#142130;--line:#2a3c50;--ink:#f3f8ff;--muted:#a8bed2;--accent:#65e8c1;background:#0a121e;color:var(--ink);font:15px/1.5 system-ui;margin:auto;padding:20px;max-width:1120px;min-height:100vh}
+body.light{--surface:white;--line:#cddae6;--ink:#122236;--muted:#49627b;--accent:#00745b;background:#eff5fa;color-scheme:light}
+.app.light a:not(.site-nav a),.light .resources summary{color:#1454a0}
+header,.row,.tools,.tags{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header{margin-bottom:20px}
+.brand{font-size:12px;letter-spacing:1.6px;font-weight:750;color:var(--accent);display:flex;align-items:center;gap:9px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,5vw,44px);letter-spacing:-.045em;line-height:1.2;margin-top:8px}
+h2{font-size:20px;letter-spacing:-.025em}
+h3{font-size:17px;line-height:1.35;margin:8px 0}
+p,small,footer,summary{color:var(--muted)}
+small,footer{font-size:13px}
+input,select,button,.chip{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;font:inherit;min-height:46px;padding:10px 13px;min-width:0}
+input{width:100%;font-size:16px;padding:15px 16px 15px 46px}
+form{position:relative}
+form svg{position:absolute;left:15px;top:17px;color:var(--muted)}
+button,select,summary{cursor:pointer}
+:focus-visible{outline:3px solid #599ffc;outline-offset:2px}
+.tools{margin:12px 0}
+select{flex:1}
+.stats,.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stats{grid-template-columns:repeat(4,1fr);margin:18px 0}
+.app .chip{display:block;text-decoration:none;color:var(--muted);font-size:14px}
+.chip b{display:block;font-size:28px;color:var(--ink);font-variant-numeric:tabular-nums}
+article{background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:18px;overflow-wrap:anywhere}
+article:hover,.chip:hover{border-color:var(--accent)}
+.tags{gap:7px;font-size:12px;color:var(--muted)}
+.tags span{padding:3px 8px;border:1px solid var(--line);border-radius:8px}
+.good,.score{color:var(--accent)}
+.bad{color:#ff938e}.light .bad{color:#aa2424}
+.score{font-size:24px;letter-spacing:-.04em;font-weight:700;font-variant-numeric:tabular-nums}
+.track{height:5px;border-radius:4px;background:var(--line);margin:10px 0;overflow:hidden}
+.track i{display:block;background:linear-gradient(90deg,#638ff5,#58e9be);height:100%}
+section>.row{margin:26px 0 12px}
+article details{margin-top:12px;border-top:1px solid var(--line)}
+article summary{padding:14px 0 6px;min-height:44px}
+article a,section>.row a,footer a{display:inline-block;padding:11px 0}
+article p{margin:6px 0}
+footer{margin-top:28px;border-top:1px solid var(--line);padding:16px 0}
+[hidden]{display:none!important}
+@media(max-width:700px){
+ body.app{padding:0 14px}
+ .cards{grid-template-columns:1fr}
+ .stats{grid-template-columns:1fr 1fr;gap:8px}
+ article{padding:15px}
+ .brand{font-size:10px;letter-spacing:1px}
+ .tools{gap:6px}
+ select{font-size:16px;flex:1 1 43%;max-width:100%}
+ header{gap:4px}
+ h2{font-size:18px}
+}
+</style></head>
+<body class="app">
+<header><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="16" cy="16" r="14" opacity=".4"/><path d="M1 17h8l4-9 5 16 4-10 2 3h7"/></svg>LTS / PERFORMANCE OBSERVATORY</div>
+<button id="theme" aria-label="Toggle light and dark mode">☼</button>
+<h1 style="width:100%" id="title">Performance overview</h1></header>
+<form action="prs.html"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="7"/><path d="m14 14 6 6"/></svg>
+<input type="search" aria-label="Search pull requests" name="q" id="q" placeholder="Search PR, title, area or URL…"></form>
+<div class="tools" id="filters" hidden></div>
+<main id="content"></main>
+<footer><p id="date"></p>Independent community benchmarks. Component savings cannot be added or extrapolated to production throughput.
+<br><a href="performance.html">Full comparisons ↗</a> · <a href="telemetry.html">Proof telemetry ↗</a></footer>
+<script>
+const data=__CATALOGUE__;
+const el=id=>document.getElementById(id);
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const ranking=location.pathname.endsWith('/rankings.html');
+const home=!ranking&&!location.pathname.endsWith('/prs.html');
+const entries=data.entries, singles=entries.filter(p=>p.state!=='Combined');
+const verified=t=>['A','B'].includes(t.grade)&&t.pct>0;
+const categories=p=>!p.tests.length?['Pending']:p.tests.map(t=>verified(t)?'Verified':t.status);
+const params=new URLSearchParams(location.search);
+el('date').textContent='GitHub states from inventory dated '+data.asOf+' and recorded merges. Coverage is partial.';
+el('title').textContent=home?'Performance overview':ranking?'Verified rankings':'Pull requests';
+document.title=el('title').textContent+' · LTS Observatory';
+function theme(light){
+ document.body.classList.toggle('light',light);
+ el('theme').textContent=light?'☾':'☼';
+}
+try{theme(localStorage.ltsTheme==='light')}catch{}
+el('theme').onclick=()=>{
+ theme(!document.body.classList.contains('light'));
+ try{localStorage.ltsTheme=document.body.classList.contains('light')?'light':'dark'}catch{}
+};
+const choices=ranking?{metric:['Runtime','Seconds saved','Storage','Combined']}:
+ {state:['GitHub status',...new Set(entries.map(p=>p.state))],
+ status:['Benchmark',...new Set(entries.flatMap(categories))],
+ area:['All areas',...new Set(entries.map(p=>p.area))]};
+el('filters').hidden=home;
+for(const [id,items] of Object.entries(choices)){
+ const select=document.createElement('select');
+ select.id=id;select.setAttribute('aria-label',id);
+ items.forEach((v,i)=>select.add(new Option(v,i||ranking?v:'')));
+ if(items.includes(params.get(id)))select.value=params.get(id);
+ select.onchange=update;
+ el('filters').append(select);
+}
+el('filters').insertAdjacentHTML('beforeend','<button id="reset">Reset</button>');
+el('reset').onclick=()=>{
+ el('q').value='';
+ document.querySelectorAll('select').forEach(s=>s.selectedIndex=0);
+ update();
+};
+el('q').value=params.get('q')||'';
+el('q').oninput=update;
+if(!home)document.querySelector('form').onsubmit=e=>{e.preventDefault();update()};
+const fmt=n=>Number(n.toPrecision(4)).toString();
+function measure(t){
+ if(t.pct==null)return '<p>Behavior checked · no timing</p>';
+ const gain=t.pct>0;
+ return '<div class="row"><strong class="score '+(gain?'':'bad')+'">'+
+ (gain?'−':t.pct<0?'+':'')+Math.abs(t.pct).toFixed(2)+'%</strong><small>'+
+ esc(t.metric)+' · '+fmt(t.before)+' → '+fmt(t.after)+' '+esc(t.unit)+'</small></div>'+
+ '<div class="track"><i style="width:'+Math.min(100,Math.abs(t.pct))+'%"></i></div>';
+}
+function card(p,t=p.tests[0],rank=0){
+ const links=p.id.split(' + ').map(id=>'<a href="https://github.com/lefttosolve2/open-math-agents/pull/'+Number(id)+'">#'+Number(id)+' ↗</a>').join(' + ');
+ const details=p.tests.map(x=>'<h3>'+esc(x.title)+'</h3>'+measure(x)+
+ '<p>'+esc(x.method)+' · '+esc(x.status)+'</p><p>'+esc(x.note)+'</p>'+
+ (x.after>0?'<p>Median difference '+fmt(x.before-x.after)+' '+esc(x.unit)+' · '+fmt(x.before/x.after)+'×</p>':'')+
+ '<a href="https://github.com/skopf87/LTS-Performance-Observatory/actions/runs/'+Number(x.run)+'">Source run ↗</a>').join('');
+ return '<article><div class="tags">'+(rank?'<b class="good">Rank '+rank+'</b>':'')+
+ '<b>#'+esc(p.id)+'</b><span>'+esc(p.state)+'</span><span class="'+
+ (t&&verified(t)?'good':t?.status==='Blocked'?'bad':'')+'">'+
+ (t&&verified(t)?'Verified · '+t.grade:esc(t?.status||'Pending'))+'</span></div>'+
+ '<h3>'+esc(rank?t.title==='Merge vs first parent'?p.title:t.title:p.title)+'</h3>'+
+ (t?measure(t)+'<small>'+esc(t.method)+' · '+esc(t.status)+'</small>':'<p>Awaiting an independent benchmark</p>')+
+ (rank&&ranking&&el('metric').value==='Seconds saved'?'<p>'+fmt(t.before-t.after)+' s saved</p>':'')+
+ '<details><summary>'+ (t?'Evidence & limitations':'PR details')+'</summary>'+links+details+
+ (p.date?'<p>Merged '+esc(p.date)+' · <a href="performance.html#merged-infra">Merge comparisons</a></p>':'')+'</details></article>';
+}
+function section(title,cards,url='',label='View all →'){
+ return '<section><div class="row"><h2>'+esc(title)+'</h2>'+(url?'<a href="'+url+'">'+label+'</a>':'')+
+ '</div><div class="cards">'+(cards.join('')||'<p>No matches. Try a different filter.</p>')+'</div></section>';
+}
+function ranked(list,metric){
+ const score=t=>metric==='Seconds saved'?t.before-t.after:t.pct;
+ return list.flatMap(p=>p.tests.filter(t=>verified(t)&&
+ (p.state==='Combined')===(metric==='Combined')&&t.metric===(metric==='Storage'?'Storage':'Runtime'))
+ .map(t=>({p,t}))).sort((a,b)=>score(b.t)-score(a.t)).map(({p,t},i)=>card(p,t,i+1));
+}
+function trend(){
+ const max=Math.max(1,...data.days.map(d=>d[1]||0));
+ return '<article style="grid-column:1/-1"><h3>Observed CI minutes · 7 UTC days</h3>'+
+ '<div style="display:flex;align-items:end;gap:4px">'+data.days.map(([date,n])=>
+ '<div style="flex:1;text-align:center"><small>'+(n==null?'—':Number(n).toLocaleString('en',{notation:'compact'}))+
+ '</small><div style="margin:5px auto;width:65%;border-radius:4px;background:var(--accent);height:'+
+ (n==null?0:80*n/max)+'px"></div><small>'+esc(date.slice(5))+'</small></div>').join('')+
+ '</div><p>Partial observations · — unavailable</p><a href="history.html">Explore trends →</a></article>';
+}
+function overview(){
+ const merged=singles.filter(p=>p.state==='merged').sort((a,b)=>b.date.localeCompare(a.date));
+ const pending=singles.filter(p=>!p.tests.length);
+ const counts=[['Tracked PRs',singles.length,''],['Verified',singles.filter(p=>p.tests.some(verified)).length,'?status=Verified'],
+ ['Merged',merged.length,'?state=merged'],['Pending',pending.length,'?status=Pending']];
+ return '<div class="stats">'+counts.map(([label,n,url])=>'<a class="chip" href="prs.html'+url+'"><b>'+n+'</b>'+label+'</a>').join('')+'</div>'+
+ section('Top runtime reductions',ranked(singles,'Runtime').slice(0,2),'rankings.html')+
+ section('Latest benchmarks',singles.filter(p=>p.tests.length).sort((a,b)=>b.tests[0].run-a.tests[0].run).slice(0,2).map(p=>card(p)),'performance.html','Reports →')+
+ section('Recently merged',merged.slice(0,2).map(p=>card(p)),'prs.html?state=merged')+
+ section('Pending verification',pending.slice(0,2).map(p=>card(p)),'prs.html?status=Pending')+
+ section('Historical performance',[trend()]);
+}
+function update(){
+ const query=el('q').value.trim().toLowerCase().replace(/^.*\/pull\/(\d+).*$/,'$1').replace(/^#/,'');
+ const search=new URLSearchParams();
+ for(const input of document.querySelectorAll('input,select'))if(input.value)search.set(input.id,input.value);
+ if(location.protocol!=='file:')history.replaceState(null,'',location.pathname+(search.size?'?'+search:''));
+ const list=entries.filter(p=>[p.id,p.title,p.author,p.area,...p.tests.flatMap(t=>[t.title,t.method,t.metric])].join(' ').toLowerCase().includes(query)&&
+ (ranking||((!el('state').value||el('state').value===p.state)&&(!el('status').value||categories(p).includes(el('status').value))&&(!el('area').value||el('area').value===p.area))));
+ if(home&&!query){el('content').innerHTML=overview();return}
+ const cards=ranking?ranked(list,el('metric').value):list.map(p=>card(p));
+ el('content').innerHTML=(ranking?'<p>A · real component &nbsp; B · controlled fixture. Ranked within the selection by paired reduction or seconds saved. Distinct workloads, not platform-wide gains.</p>':'')+
+ section(cards.length+(ranking?' measurements':' results'),cards);
+}
+update();
+</script></body></html>

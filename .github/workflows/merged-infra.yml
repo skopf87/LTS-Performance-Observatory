@@ -1,0 +1,29 @@
+name: Merged infrastructure before-after benchmarks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - observatory/merged_infra.py
+      - benchmarks/merged-infra.json
+      - .github/workflows/merged-infra.yml
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: [334482, 404741, 328742]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m observatory.merged_infra ${{ matrix.pr }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: merged-${{ matrix.pr }}
+          path: benchmarks/merged-${{ matrix.pr }}.json

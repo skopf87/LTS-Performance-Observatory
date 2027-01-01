@@ -1,0 +1,5 @@
+# Merged infrastructure before/after
+
+15 selected verified merged infrastructure PRs. This is not exhaustive discovery. For the first three, exact merge commit and first parent verified via GitHub commit metadata. Use identical input and paired alternating runs. PR 334482 real local partial Git clone and actual helper, compare fetched bytes and lazy-fetch calls; PR 404741 actual catalogue loop with controlled eligibility, page equivalence; PR 328742 exact query contract, no latency claim. No credentials or upstream writes; no historical submissions executed. Remaining candidates explicitly pending. The 188696 publication PR could not be retrieved via PR endpoint (422 too many files); excluded until verified through another source. Historical operational effects need separate matched coverage.
+
+Next: actual CI test-suite comparisons for 331403 and 405176, then mock API replay and clone/startup experiments. Do not equate synthetic call counts with production elapsed time. All new measurements pending workflow completion.

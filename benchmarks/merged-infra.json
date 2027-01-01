@@ -1,0 +1,152 @@
+[
+  {
+    "pr": 334482,
+    "title": "Grouped proof input fetch",
+    "after": "06fa5c902bf37373a1720392f9910cffa3b95a1f",
+    "before": "930569c8ca7ced7ed2edb4867864e6c2202e8bbe",
+    "date": "2026-12-22",
+    "test": "local partial clone",
+    "status": "benchmark configured",
+    "url": "https://github.com/lefttosolve2/open-math-agents/pull/334482"
+  },
+  {
+    "pr": 404741,
+    "title": "Catalogue early page termination",
+    "after": "8cc267eb8694e54658ea878a60fe5cb838317530",
+    "before": "97c7759283050e64502a38043832c11bf48729a3",
+    "date": "2026-12-29",
+    "test": "actual extracted loop",
+    "status": "benchmark configured",
+    "url": "https://github.com/lefttosolve2/open-math-agents/pull/404741"
+  },
+  {
+    "pr": 328742,
+    "title": "Remove GraphQL changedFiles",
+    "after": "f54ea649cedf8e8ffc96c9d0446cfe63e418e269",
+    "before": "adcdc1aaf73eb1ee8df46b55226e5ca613d87f31",
+    "date": "2026-12-20",
+    "test": "query contract",
+    "status": "benchmark configured",
+    "url": "https://github.com/lefttosolve2/open-math-agents/pull/328742"
+  },
+  {
+    "pr": 331403,
+    "title": "Shorter open-head timeout tests",
+    "after": "cef7f59050e81980a47450ff849cb863c6aa644d",
+    "before": "bf710883ff7ec8311f90598a6d0cb742ece91597",
+    "date": "2026-12-21",
+    "test": "original test suite pending",
+    "status": "pending",
+    "url": "https://github.com/lefttosolve2/open-math-agents/pull/331403"
+  },
+  {
+    "pr": 405176,
+    "title": "Avoid unrelated purge retries",
+    "after": "b216236cada63ccd9a22b46ad8a3acaaf5858b17",
+    "before": "a51e25cde1c510ea83cfa557e3ba90a0397b7e61",
+    "date": "2026-12-29",
+    "test": "original test suite pending",
+    "status": "pending",
+    "url": "https://github.com/lefttosolve2/open-math-agents/pull/405176"
+  },
+  {
+    "pr": 411750,
+    "title": "CI rebalance",
+    "after": "f30de086c523ddd04d8f935e3afe26fd306e0285",
+    "before": null,
+    "date": "2026-12-30",
+    "test": "historical hosted CI comparison",
+    "status": "pending",
+    "url": "https://github.com/lefttosolve2/open-math-agents/pull/411750"
+  },
+  {
+    "pr": 342327,
+    "title": "Bounded startup",
+    "after": "3d3ed91198083050cfced946d34ecc14a5772b27",
+    "before": null,
+    "date": "2026-12-23",
+    "test": "startup fixture",
+    "status": "pending",
+    "url": "https://github.com/lefttosolve2/open-math-agents/pull/342327"
+  },
+  {
+    "pr": 338047,
+    "title": "Light clone",
+    "after": "cbb04e6db7fe87dfd06c9b91983873a43435790a",
+    "before": null,
+    "date": "2026-12-23",
+    "test": "clone fixture",
+    "status": "pending",
+    "url": "https://github.com/lefttosolve2/open-math-agents/pull/338047"
+  },
+  {
+    "pr": 336571,
+    "title": "Merger and review efficiency",
+    "after": "bbc910b1e66c4566f7b22b2bb8fd64829924abe8",
+    "before": null,
+    "date": "2026-12-23",
+    "test": "mock API replay",
+    "status": "pending",
+    "url": "https://github.com/lefttosolve2/open-math-agents/pull/336571"
+  },
+  {
+    "pr": 344302,
+    "title": "Prerequisite reuse",
+    "after": "5862638b2a0b3a55942f418a45fdecc96eb531a1",
+    "before": null,
+    "date": "2026-12-23",
+    "test": "existing opt-in evidence; exact merge pair pending",
+    "status": "pending",
+    "url": "https://github.com/lefttosolve2/open-math-agents/pull/344302"
+  },
+  {
+    "pr": 331051,
+    "title": "Physics evidence requests",
+    "after": "da689d8d4f40bac74e9b407de1756bfb07fcccc9",
+    "before": null,
+    "date": "2026-12-21",
+    "test": "mock API replay",
+    "status": "pending",
+    "url": "https://github.com/lefttosolve2/open-math-agents/pull/331051"
+  },
+  {
+    "pr": 332531,
+    "title": "Shared batch discovery",
+    "after": "9e073af7128b231305e3fd5691edf775a7028067",
+    "before": null,
+    "date": "2026-12-21",
+    "test": "CI critical path",
+    "status": "pending",
+    "url": "https://github.com/lefttosolve2/open-math-agents/pull/332531"
+  },
+  {
+    "pr": 299200,
+    "title": "CLI Python launches",
+    "after": "14930e39af4cba66bd858557ccac1c5ea0048061",
+    "before": null,
+    "date": "2026-12-15",
+    "test": "CLI fixture",
+    "status": "pending",
+    "url": "https://github.com/lefttosolve2/open-math-agents/pull/299200"
+  },
+  {
+    "pr": 224814,
+    "title": "Shared open batch list",
+    "after": "8863c486884cd4fd6e865c15ee57b58eb4b01c8e",
+    "before": null,
+    "date": "2026-12-08",
+    "test": "mock API replay",
+    "status": "pending",
+    "url": "https://github.com/lefttosolve2/open-math-agents/pull/224814"
+  },
+  {
+    "pr": 411314,
+    "title": "In-place merger reviews",
+    "after": "d310acc19738a1069a0611e248a47b94b1d693cc",
+    "before": null,
+    "date": "2026-12-30",
+    "test": "local Git fixture",
+    "status": "pending",
+    "url": "https://github.com/lefttosolve2/open-math-agents/pull/411314"
+  }
+]

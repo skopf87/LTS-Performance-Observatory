@@ -14,3 +14,7 @@
 Priorities: ingest existing benchmark reports, evaluate combined receipt improvements in worker context, quantify reuse frequency, measure real cache restoration, adapt fetch slicing without changing routing, and assess throughput by accepted proof revision and publication. Avoid treating historical observations as comprehensive or summing isolated savings.
 
 Next: validate 8.8 execution and append results; monitor operational coverage; Phase 11 discovery and Phase 12 benchmark automation. See [maintainer evaluation](MAINTAINER-EVALUATION.md). See [fixture diagnosis](PHASE8-FIXTURE-DIAGNOSIS.md) and [telemetry scope](PHASE9.md).
+
+## Merged infrastructure extension
+
+Fifteen verified merged candidates in benchmarks/merged-infra.json. First three exact parent/merge component tests configured; remaining twelve require dedicated fixtures and verified first-parent pins. Separate local measurements from hosted operational trends. See docs/MERGED-INFRA.md.

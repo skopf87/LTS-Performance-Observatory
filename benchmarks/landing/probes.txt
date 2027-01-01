@@ -1,0 +1,36 @@
+rest merge: #1 HTTP 429
+REST 429 stop {429: 1} []
+rest merge: #1 HTTP 409
+rest merge: #1 HTTP 409
+REST 409 done {409: 2} [('DEFER', 'r')]
+rest merge: #1 HTTP 405
+rest merge: #1 HTTP 405
+REST 405 done {405: 2} [('DEFER', 'r')]
+rest merge: #1 HTTP 200
+REST 200 done {200: 1} [('OK', 'r', 'cccccccccccccccccccccccccccccccccccccccc')]
+rest merge: #1 HTTP 503
+REST 503 done {503: 1} [('OK', 'r', 'cccccccccccccccccccccccccccccccccccccccc')]
+rest merge: #1 HTTP 502
+REST 502 done {502: 1} [('DEFER', 'r')]
+rest merge: #1 HTTP 422
+REST 422 done {422: 1} [('DEFER', 'r')]
+shared fatal: returned error: 429 ['10', '20', '30', 'DEFER']
+shared [rejected] (fetch first) ['race-1', 'race-2', 'race-3', 'main-moved']
+shared remote: protected branch ['DEFER']
+shared age + gap boundary 634/635 passed
+batch keep guard passed
+batch push delay 250
+batch read delay ranges passed
+batch read visible Retry-After 60 range 60 88
+batch read visible Retry-After 180 range 180 208
+batch read visible Retry-After 300 range 300 328
+batch loop baseline landed, attempts, virtual delay (1, 1, 0)
+batch loop ack landed, attempts, virtual delay (1, 1, 0)
+batch loop race landed, attempts, virtual delay (1, 2, 2)
+batch loop 60 landed, attempts, virtual delay (1, 6, 60)
+batch loop 180 landed, attempts, virtual delay (1, 16, 195)
+restart changed False cold vs retained [8, 0]
+restart changed True cold vs retained [8, 1]
+batch loop 300 landed, attempts, virtual delay (0, 20, 250)
+group_rebase unrelated e8f0c0a175b6de2b9aae1b5d11c35338cba8571f
+group_rebase dep0 replan

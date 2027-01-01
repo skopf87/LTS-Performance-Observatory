@@ -6,6 +6,8 @@ Independent, reproducible infrastructure benchmarking and read-only performance 
 
 [Interactive PR performance comparison and charts](https://skopf87.github.io/LTS-Performance-Observatory/performance.html)
 
+[Landing under throttling and concurrent pushes](docs/LANDING-RECOVERY.md) · [Local reproduction and trial data](benchmarks/landing/README.md)
+
 ## Highlights
 
 | Optimization | Independent measurement | Evidence / status |

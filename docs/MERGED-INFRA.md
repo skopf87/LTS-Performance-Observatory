@@ -11,3 +11,5 @@ Next: actual CI test-suite comparisons for 331403 and 405176, then mock API repl
 - 328742: exact removal of changedFiles; no latency measurement.
 
 All 15 first-parent pins now recorded. 224814 has a very large merge file inventory including unrelated changes; exact component attribution requires additional diff validation, not full-tree timing. Group A begins with original 331403 and 405176 suites, two alternating pairs, isolated network namespace and local HTTP mocks. If sandbox or dependencies fail, report blocked rather than run unsandboxed. CI rebalance and discovery relocation require hosted job timing/critical path analysis, not a local microbenchmark.
+
+Phase 11 component expansion: actual physics folder methods with deterministic mocked GraphQL/REST; actual proposal catalogue cache with 60k synthetic records; exact telemetry shell functions with mocked curl; actual fetch command with a local tracking ref lock. Five alternating pairs for timing tests, single controlled call-count/lock contract tests. Narrow components only. Results pending.

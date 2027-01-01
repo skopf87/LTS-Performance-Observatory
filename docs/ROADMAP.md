@@ -13,10 +13,12 @@
 
 Priorities: ingest existing benchmark reports, evaluate combined receipt improvements in worker context, quantify reuse frequency, measure real cache restoration, adapt fetch slicing without changing routing, and assess throughput by accepted proof revision and publication. Avoid treating historical observations as comprehensive or summing isolated savings.
 
-Next: complete merged infrastructure comparison; monitor operational coverage; Phase 11 discovery and Phase 12 benchmark automation. See [maintainer evaluation](MAINTAINER-EVALUATION.md). See [fixture diagnosis](PHASE8-FIXTURE-DIAGNOSIS.md) and [telemetry scope](PHASE9.md).
+Next: complete merged infrastructure comparison; monitor operational coverage; Phase 12 discovery and Phase 13 benchmark automation. See [maintainer evaluation](MAINTAINER-EVALUATION.md). See [fixture diagnosis](PHASE8-FIXTURE-DIAGNOSIS.md) and [telemetry scope](PHASE9.md).
 
 ## Merged infrastructure extension
 
 Fifteen verified merged candidates in benchmarks/merged-infra.json. First three exact parent/merge component tests configured; remaining twelve require dedicated fixtures and verified first-parent pins. Separate local measurements from hosted operational trends. See docs/MERGED-INFRA.md.
 
 Group A: original CI suites 331403 and 405176 configured; remaining CI critical path analysis pending. All 15 merge first-parent pins recorded. First three merged-component tests completed.
+
+Phase 11 expansion: exact component fixtures for 331051, 336571, 299200 and 342327 configured. CI suite jobs ongoing. Remaining six candidates need dedicated tests (411750, 332531, 338047, 411314, 224814, 344302).

@@ -12,7 +12,7 @@ on:
       - observatory/history_page.py
       - .github/workflows/pages.yml
   workflow_run:
-    workflows: ["Merged CI test suite before-after benchmarks", "Merged infrastructure before-after benchmarks", "Phase 8.8 historical path-shape replay", "Phase 8.7 isolated runner scaling", "Phase 8.6 receipt and Lean pipeline", "Refresh upstream telemetry", "Phase 8 combined component benchmark", "Phase 8 real Lean workload matrix", "Real Lean Formal Conjectures Mathlib benchmarks", "Group and combined receipt benchmarks", "Duplicate preparation and fetch slicing"]
+    workflows: ["Merged infrastructure component expansion", "Merged CI test suite before-after benchmarks", "Merged infrastructure before-after benchmarks", "Phase 8.8 historical path-shape replay", "Phase 8.7 isolated runner scaling", "Phase 8.6 receipt and Lean pipeline", "Refresh upstream telemetry", "Phase 8 combined component benchmark", "Phase 8 real Lean workload matrix", "Real Lean Formal Conjectures Mathlib benchmarks", "Group and combined receipt benchmarks", "Duplicate preparation and fetch slicing"]
     types: [completed]
     branches: [main]
 permissions:

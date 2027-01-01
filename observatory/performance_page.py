@@ -58,6 +58,8 @@ def render(data,history=None):
                 z=r['rows'][0];out.append('<p>Local Git fetches: '+esc(z['before']['fetches'])+' → '+esc(z['after']['fetches'])+'</p>')
             if pr==404741 and r.get('rows'):
                 z=r['rows'][0];out.append('<p>First-page eligibility checks: '+esc(z['before']['outputs'][0]['calls'])+' → '+esc(z['after']['outputs'][0]['calls'])+'</p>')
+            if r.get('counts'):out.append('<p>Operation count: '+esc(r['counts']['before'])+' → '+esc(r['counts']['after'])+'</p>')
+            if r.get('outcomes'):out.append('<p>Before exit code: '+esc(r['outcomes']['before']['rc'])+' · After: '+esc(r['outcomes']['after']['rc'])+'</p>')
             if pr==328742:out.append('<p>GraphQL changedFiles: present → omitted. No latency measurement.</p>')
             out.append('<p>'+esc(r.get('correctness',''))+' · <a href="'+source(rid)+'">Source run</a></p>')
             out.append('<details><summary>Scope and limitations</summary><p>'+esc(r.get('limitations',''))+'</p></details>')

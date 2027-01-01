@@ -1,0 +1,28 @@
+name: Merged infrastructure component expansion
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - observatory/merged_expansion.py
+      - .github/workflows/merged-expansion.yml
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: [331051, 336571, 299200, 342327]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m observatory.merged_expansion ${{ matrix.pr }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: merged-${{ matrix.pr }}
+          path: benchmarks/merged-${{ matrix.pr }}.json

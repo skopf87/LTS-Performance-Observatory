@@ -65,8 +65,8 @@
     "after": "3d3ed91198083050cfced946d34ecc14a5772b27",
     "before": "e3c9125f6f3c74d5bcf8798025c79b8e23f39f49",
     "date": "2026-12-23",
-    "test": "startup fixture",
-    "status": "pending",
+    "test": "actual fetch refmap command under local ref lock",
+    "status": "benchmark configured",
     "url": "https://github.com/lefttosolve2/open-math-agents/pull/342327"
   },
   {
@@ -85,8 +85,8 @@
     "after": "bbc910b1e66c4566f7b22b2bb8fd64829924abe8",
     "before": "4a211fe1baaf741383917003bc8078881040b05c",
     "date": "2026-12-23",
-    "test": "mock API replay",
-    "status": "pending",
+    "test": "actual proposal catalogue cache fixture",
+    "status": "benchmark configured",
     "url": "https://github.com/lefttosolve2/open-math-agents/pull/336571"
   },
   {
@@ -105,8 +105,8 @@
     "after": "da689d8d4f40bac74e9b407de1756bfb07fcccc9",
     "before": "4723afbfb787e17e500c42c9dc20d033a898ee1b",
     "date": "2026-12-21",
-    "test": "mock API replay",
-    "status": "pending",
+    "test": "actual folder lookup with mock API",
+    "status": "benchmark configured",
     "url": "https://github.com/lefttosolve2/open-math-agents/pull/331051"
   },
   {
@@ -125,8 +125,8 @@
     "after": "14930e39af4cba66bd858557ccac1c5ea0048061",
     "before": "6838ad21c02e469147e241ccceda561448a443de",
     "date": "2026-12-15",
-    "test": "CLI fixture",
-    "status": "pending",
+    "test": "actual telemetry function with mocked curl",
+    "status": "benchmark configured",
     "url": "https://github.com/lefttosolve2/open-math-agents/pull/299200"
   },
   {

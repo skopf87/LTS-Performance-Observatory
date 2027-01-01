@@ -216,7 +216,9 @@ def collect(state,dest):
     today=dt.datetime.now(UTC).date();calendar=datekeys(today);days=meta(db,'phase9_days',{})
     first=not days
     recent=calendar[:7] if first else calendar[:2]
-    older=[d for d in calendar[2:] if any(not days.get(f'{d}:{l}',{}).get('listed_at') or days.get(f'{d}:{l}',{}).get('sample_status') in ('metadata only','partial','unavailable') for l in LANES)]
+    unlisted=[d for d in calendar[2:] if any(not days.get(f'{d}:{l}',{}).get('listed_at') for l in LANES)]
+    retry=[d for d in calendar[2:] if d not in unlisted and any(days.get(f'{d}:{l}',{}).get('sample_status') in ('metadata only','partial','unavailable') and time.time()-epoch(days[f'{d}:{l}']['attempted_at'])>86400 for l in LANES)]
+    older=unlisted+retry
     selected=list(dict.fromkeys(recent+([] if first else older[:2])))
     token=os.getenv('LTS_READ_TOKEN') or os.getenv('GITHUB_TOKEN')
     c=Client(140 if token else 48,token=token);c.token=token

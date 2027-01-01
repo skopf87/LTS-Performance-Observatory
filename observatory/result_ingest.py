@@ -6,6 +6,7 @@ from .collector import SafeRedirect
 from .actual_preflight import ROOT
 REPO='skopf87/LTS-Performance-Observatory'
 RUNS={
+53033522384:('phase87.yml',{'scaling-summary':{'scaling-summary.json'}}),
 53022901471:('phase86.yml',{f'pipeline-{s}':{f'pipeline-{s}.json'} for s in ('unrelated','mixed','shared')}),
 53002179068:('worker-lean.yml',{f'worker-{s}':{f'worker-{s}.json'} for s in ('unrelated','mixed','shared')}),
 52988388064:('phase8.yml',{'phase8-combined':{'phase8-combined.json'}}),
@@ -76,7 +77,7 @@ def main():
         runs[int(os.environ['PHASE8_RUN_ID'])]=('phase8.yml',{'phase8-combined':{'phase8-combined.json'}})
     api=API()
     discovery_errors=[]
-    for workflow,artifacts in [('phase87.yml',{'scaling-summary':{'scaling-summary.json'}}),('phase86.yml',{f'pipeline-{s}':{f'pipeline-{s}.json'} for s in ('unrelated','mixed','shared')}),('phase8.yml',{'phase8-combined':{'phase8-combined.json'}}),('worker-lean.yml',{f'worker-{s}':{f'worker-{s}.json'} for s in ('unrelated','mixed','shared')})]:
+    for workflow,artifacts in [('phase88.yml',{**{f'replay-{s}':{f'replay-{s}.json'} for s in ('low','median','high')},'replay-plan':{'replay-plan.json'}}),('phase87.yml',{'scaling-summary':{'scaling-summary.json'}}),('phase86.yml',{f'pipeline-{s}':{f'pipeline-{s}.json'} for s in ('unrelated','mixed','shared')}),('phase8.yml',{'phase8-combined':{'phase8-combined.json'}}),('worker-lean.yml',{f'worker-{s}':{f'worker-{s}.json'} for s in ('unrelated','mixed','shared')})]:
         try:
             listing=api.get(f'/repos/{REPO}/actions/workflows/{workflow}/runs?branch=main&status=success&per_page=3')
             for run in listing['workflow_runs']:

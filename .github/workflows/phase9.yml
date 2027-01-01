@@ -8,6 +8,7 @@ on:
     paths:
       - observatory/telemetry.py
       - observatory/history_page.py
+      - observatory/telemetry_retention.py
       - .github/workflows/phase9.yml
 permissions:
   contents: read
@@ -51,3 +52,19 @@ jobs:
           path: telemetry-public/
           if-no-files-found: error
           retention-days: 30
+  prune:
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retain three current pairs and daily state backups
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m observatory.telemetry_retention

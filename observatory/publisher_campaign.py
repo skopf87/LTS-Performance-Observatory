@@ -11,6 +11,7 @@ import os
 import platform
 import statistics
 import subprocess
+from multiprocessing import Pool
 from pathlib import Path
 
 from .landing_model import synthetic, times
@@ -20,6 +21,7 @@ from .publisher_cases import ARMS, bench_spec, same_machines
 from .publisher_experiments import model, paired
 
 HORIZON, SCALE = 4 * 3600, 60
+DRAWS = 40  # model runs per Git trial: same arrivals, pushes and hangs, other random service times
 BENCH_ARMS = ("distributed", "distributed_all", "single_cap12", "single", "single_all_split")
 CASES = {
     "reference": dict(rate=22),
@@ -43,11 +45,23 @@ def trial(case, arm, seed, m, horizon=HORIZON, scale=SCALE):
     return dict(bench(architecture, spec), arm=arm)
 
 
-def modelled(case, arm, seed, m, horizon):
+def modelled(case, arm, seed, m, horizon, draw=None):
     plan, world, t = setting(case, seed, m, horizon)
     architecture, options = ARMS[arm]
-    r = simulate(architecture, same_machines(architecture, plan), world, t, seed, recheck_s=m["check_median_s"], **options)
+    r = simulate(architecture, same_machines(architecture, plan), world, t, seed if draw is None else seed * 1000 + draw, recheck_s=m["check_median_s"], **options)
     return dict(r, races=r["races_internal"] + r["races_external"])
+
+
+def expected(job):
+    """The model's mean over DRAWS runs on the input of one Git trial, and its single run with the trial's own seed.
+
+    Two single runs on the same input differ by chance alone (a publisher's landed batches by about 17),
+    so one model run against one Git run mostly compares noise.
+    """
+    case, arm, seed, horizon = job
+    m = model()
+    runs = [modelled(case, arm, seed, m, horizon, j) for j in range(DRAWS)]
+    return {k: statistics.mean(r[k] for r in runs) for k in COMPARED if all(r[k] is not None for r in runs)}, modelled(case, arm, seed, m, horizon)
 
 
 def rows_from(paths):
@@ -61,7 +75,10 @@ def rows_from(paths):
 
 
 def collect(rows):
-    m, out = model(), {}
+    jobs = sorted({(r["case"], r["arm"], r["seed"], r["horizon"]) for r in rows})
+    with Pool() as pool:
+        made_by = {j[:3]: v for j, v in zip(jobs, pool.map(expected, jobs, chunksize=1))}
+    out = {}
     for case in sorted({r["case"] for r in rows}):
         cell = {a: {r["seed"]: r for r in rows if r["case"] == case and r["arm"] == a} for a in BENCH_ARMS}
         seeds = sorted(set.intersection(*(set(v) for v in cell.values() if v)))
@@ -69,14 +86,15 @@ def collect(rows):
         for arm, by_seed in cell.items():
             if not by_seed:
                 continue
-            sim = {s: modelled(case, arm, s, m, by_seed[s]["horizon"]) for s in seeds}
-            e = dict(git={}, model={}, model_minus_git={}, vs_distributed={}, vs_all={})
+            sim, single = ({s: made_by[case, arm, s][i] for s in seeds} for i in (0, 1))
+            e = dict(git={}, model={}, model_minus_git={}, one_draw_minus_git={}, vs_distributed={}, vs_all={})
             for k in COMPARED:
-                real, made = [by_seed[s][k] for s in seeds], [sim[s][k] for s in seeds]
+                real, made = [by_seed[s][k] for s in seeds], [sim[s].get(k) for s in seeds]
                 if None in real + made:
                     continue
                 e["git"][k], e["model"][k] = statistics.mean(real), statistics.mean(made)
                 e["model_minus_git"][k] = paired({s: sim[s] for s in seeds}, by_seed, k)
+                e["one_draw_minus_git"][k] = paired({s: single[s] for s in seeds}, by_seed, k)
                 for name, base in (("vs_distributed", "distributed"), ("vs_all", "distributed_all")):
                     if arm not in ("distributed", base):
                         e[name][k] = paired(by_seed, cell[base], k)

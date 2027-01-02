@@ -266,8 +266,9 @@ class Machine:
                         tip = self.chain(rest, live, max(self.now(), (began + took - cfg["t0"]) * scale))  # group_rebase
                     self.raw["chain"].append(time.time() - t)
                 base = live
-                self.sleep_until(began + took)
+                # Before the wait: one Git process per earlier push would otherwise cost compressed time.
                 landed = any(run(["merge-base", "--is-ancestor", x, live], self.clone, check=False).returncode == 0 for x in tried)
+                self.sleep_until(began + took)
                 value = View(live, lane, merger, touched, landed)
             elif op[0] == "plan":
                 for b in members:
@@ -295,6 +296,7 @@ class Machine:
                     value = "ok"
                 elif b"error: 429" in err:
                     value = "refused"
+                    self.sleep_until(began + window)
                 elif any(x in err for x in (b"fetch first", b"non-fast-forward", b"cannot lock ref", b"failed to update ref", b"incorrect old value")):
                     value = "race"
                 else:

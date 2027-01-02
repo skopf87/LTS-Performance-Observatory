@@ -126,6 +126,18 @@ class Model(unittest.TestCase):
         self.assertEqual(made, 5)  # the end of the first read, not of the one after the gap
         self.assertGreater(pushed, 150)
 
+    def test_an_unanswered_push_lasts_its_checks_and_the_full_limit(self):
+        # Logs: 151-186 s, median 167 s. The 150 s of `timeout` hold for `git push` alone.
+        clock = landing_sim.Clock()
+        world = World((), hangs=((10, 20),))  # open when the push is sent (5 + 8 s), not when its checks begin
+        main = landing_sim.Main(clock, world, 1)
+        tally = Tally()
+        clock.spawn(landing_sim.Driver(clock, main, world, FAST, random.Random(1), "me").run([1], Rules(), tally, lambda members: None, None, 0))
+        clock.run(5 + 8 + 149)
+        self.assertEqual((tally.pushes, tally.probes), (1, 0))
+        clock.run(5 + 8 + 151)
+        self.assertEqual((tally.hangs, tally.probes), (0, 1))
+
     def test_the_replay_keeps_each_runs_own_periods_without_answers(self):
         m = publisher_experiments.model()
         for run in (53157679363, 53168461729):

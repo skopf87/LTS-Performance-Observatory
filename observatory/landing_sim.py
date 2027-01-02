@@ -167,17 +167,18 @@ class Driver:
                 yield rng.choice(times.replan if op[2] else times.plan_base) + times.plan_member * len(members)
                 tip_made = self.clock.now
             elif op[0] == "push":
-                start = self.clock.now
-                if inside(world.hangs, start) or rng.random() < world.write_hang:
-                    yield rules.push_cut
-                    value = "hang"
-                    continue
                 took = min(rng.choice(times.push), rules.push_cut)
                 early = min(rng.choice(times.notice), took)
-                yield early  # checks before the push, then the remote's ref list
+                sent = self.clock.now + early  # checks before the push, then the remote's ref list
+                if inside(world.hangs, sent) or rng.random() < world.write_hang:
+                    # The limit is on `git push` alone, the checks before it come on top. Logs: median 167 s.
+                    yield early + rules.push_cut
+                    value = "hang"
+                    continue
+                yield early
                 if len(main.pushes) == op[1].tip:
                     yield took - early
-                if inside(world.blackouts, start) or rng.random() < world.write_refusal:
+                if inside(world.blackouts, sent) or rng.random() < world.write_refusal:
                     value = "refused"
                 elif len(main.pushes) != op[1].tip:
                     other = {p[3] for p in main.pushes[op[1].tip:]}

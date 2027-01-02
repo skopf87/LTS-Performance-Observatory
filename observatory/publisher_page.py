@@ -18,22 +18,25 @@ NAMES = {
     "distributed": "Distributed, as today",
     "distributed_keep": "Distributed, checks kept after a failed landing",
     "distributed_split": "Distributed, checks kept, only touched batches planned again",
+    "distributed_all": "Distributed, checks kept, shards also land site claims",
+    "distributed_all_split": "Distributed, as above, only touched batches planned again",
     "single_serial": "Single, serial planning, groups up to 12",
     "single_cap12": "Single, 4 planners, groups up to 12",
     "single": "Single, 4 planners, groups up to 32",
-    "single_all": "Single, 4 planners, up to 32, also lands site claims",
+    "single_all": "Single, up to 32, also lands site claims",
+    "single_all_split": "Proposed: as above, a touched batch leaves the group",
     "single_split": "Single, up to 32, only touched batches planned again",
 }
-SHORT = {"distributed": "Distributed", "single": "Single publisher", "single_all": "Single, also site claims", "single_cap12": "Single, groups up to 12"}
+SHORT = {"distributed": "Distributed, as today", "distributed_all": "Distributed, shards land site claims", "single": "Single publisher", "single_all_split": "Single publisher, proposed variant", "single_cap12": "Single, groups up to 12"}
 THEMES = {
-    "dark": dict(surface="#15202b", ink="#eaf1f8", soft="#a9bacb", grid="#2b3a49", distributed="#338ced", single="#e76624", single_all="#00a888"),
-    "light": dict(surface="#ffffff", ink="#191919", soft="#666666", grid="#e4e4e4", distributed="#257de0", single="#f47230", single_all="#00b894"),
+    "dark": dict(surface="#15202b", ink="#eaf1f8", soft="#a9bacb", grid="#2b3a49", distributed="#338ced", single="#e76624", single_all_split="#00a888", distributed_all="#d28e05"),
+    "light": dict(surface="#ffffff", ink="#191919", soft="#666666", grid="#e4e4e4", distributed="#257de0", single="#f47230", single_all_split="#00b894", distributed_all="#f2a600"),
 }
-SHOWN = ("distributed", "single", "single_all")
+SHOWN = ("distributed", "distributed_all", "single", "single_all_split")
 
 
 def load():
-    names = ("backtest", "cases", "git")
+    names = ("backtest", "cases", "criteria", "git")
     return {n: json.loads((RESULTS / f"{n}.json").read_text()) for n in names}
 
 
@@ -53,6 +56,10 @@ def ci(d, digits=1):
     return f"{signed(d['mean'], digits)} [{signed(d['ci95'][0], digits)}, {signed(d['ci95'][1], digits)}]"
 
 
+def minutes(d):
+    return dict(mean=d["mean"] / 60, ci95=[x / 60 for x in d["ci95"]])
+
+
 # ---- figures ----------------------------------------------------------------------------
 
 def text(x, y, s, t, anchor="start", size=12, ink="soft", weight=400):
@@ -63,18 +70,18 @@ def frame(w, h, t, body, label):
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" aria-label="{esc(label)}" font-family="system-ui,sans-serif"><rect width="{w}" height="{h}" fill="{t["surface"]}"/>{"".join(body)}</svg>'
 
 
-def legend(t, names, x=52, y=16, step=None):
+def legend(t, names, left=52):
     out = []
-    for n in names:
+    for i, n in enumerate(names):  # two columns, so that the full names fit
+        x, y = left + 300 * (i % 2), 16 + 18 * (i // 2)
         out.append(f'<line x1="{x}" x2="{x + 16}" y1="{y - 4}" y2="{y - 4}" stroke="{t[n]}" stroke-width="3" stroke-linecap="round"/>')
         out.append(text(x + 22, y, SHORT[n], t))
-        x += step or 40 + 7 * len(SHORT[n])
     return out
 
 
 def lines(theme, xs, series, ticks, unit, xlabel, label, reference=None):
     """series: {arm: [(value, low, high) per x]}; evenly spaced x positions, one y axis."""
-    t, w, h, left, right, top, base = THEMES[theme], 720, 320, 52, 700, 34, 268
+    t, w, h, left, right, top, base = THEMES[theme], 720, 340, 52, 700, 54, 288
     px = lambda i: left + 24 + i * (right - left - 48) / (len(xs) - 1)
     py = lambda v: base - (base - top) * v / ticks[-1]
     out = legend(t, series)
@@ -101,24 +108,26 @@ def lines(theme, xs, series, ticks, unit, xlabel, label, reference=None):
 
 
 def forest(theme, rows, span, ticks, label, xlabel):
-    """rows: [(text, mean, low, high)]; interval of the paired difference around zero."""
-    t, w, left, right = THEMES[theme], 720, 292, 690
-    h = 34 + 24 * len(rows) + 46
-    px = lambda v: left + (right - left) * (v - span[0]) / (span[1] - span[0])
-    base = 28 + 24 * len(rows)
-    out = [text(px(0) - 8, 16, "Distributed better", t, "end"), text(px(0) + 8, 16, "Single publisher better", t)]
+    """rows: [(text, {arm: (mean, low, high)})]; intervals of paired differences around zero."""
+    t, w, left, right, step = THEMES[theme], 720, 292, 690, 38
+    base = 72 + step * len(rows)
+    h = base + 48
+    px = lambda v: left + (right - left) * (max(span[0], min(span[1], v)) - span[0]) / (span[1] - span[0])
+    out = legend(t, rows[0][1])
+    out += [text(px(0) - 8, 62, "fewer than today", t, "end"), text(px(0) + 8, 62, "more than today", t)]
     for v in ticks:
-        out.append(f'<line x1="{px(v):.1f}" x2="{px(v):.1f}" y1="24" y2="{base}" stroke="{t["soft"] if v == 0 else t["grid"]}"/>')
+        out.append(f'<line x1="{px(v):.1f}" x2="{px(v):.1f}" y1="68" y2="{base}" stroke="{t["soft"] if v == 0 else t["grid"]}"/>')
         out.append(text(px(v), base + 18, signed(v, 0) if v else "0", t, "middle"))
-    for i, (name, m, lo, hi) in enumerate(rows):
-        y = 40 + 24 * i
-        arm = "single" if m > 0 else "distributed"
-        clip = lambda v: max(span[0], min(span[1], v))
+    for i, (name, arms) in enumerate(rows):
+        y = 90 + step * i
         out.append(text(left - 12, y + 4, name, t, "end", ink="ink"))
-        out.append(f'<line x1="{px(clip(lo)):.1f}" x2="{px(clip(hi)):.1f}" y1="{y}" y2="{y}" stroke="{t[arm]}" stroke-width="2" stroke-linecap="round"/>')
-        out.append(f'<circle cx="{px(clip(m)):.1f}" cy="{y}" r="4.5" fill="{t[arm]}" stroke="{t["surface"]}" stroke-width="2"/>')
-        out.append(f'<rect class="hit" x="0" y="{y - 12}" width="{w}" height="24" fill="transparent" data-tip="{esc(f"{name}: {signed(m)} batches [{signed(lo)}, {signed(hi)}]")}"/>')
-    out.append(text((left + right) / 2, h - 8, xlabel, t, "middle"))
+        for j, (arm, (m, lo, hi)) in enumerate(arms.items()):
+            at = y - 11 + 11 * j
+            out.append(f'<line x1="{px(lo):.1f}" x2="{px(hi):.1f}" y1="{at}" y2="{at}" stroke="{t[arm]}" stroke-width="2" stroke-linecap="round"/>')
+            out.append(f'<circle cx="{px(m):.1f}" cy="{at}" r="4.5" fill="{t[arm]}" stroke="{t["surface"]}" stroke-width="2"/>')
+        tip = name + "\n" + "\n".join(f"{SHORT[arm]}: {signed(m)} [{signed(lo)}, {signed(hi)}]" for arm, (m, lo, hi) in arms.items())
+        out.append(f'<rect class="hit" x="0" y="{y - step // 2}" width="{w}" height="{step}" fill="transparent" data-tip="{esc(tip)}"/>')
+    out.append(text(right, h - 8, xlabel, t, "end"))
     return frame(w, h, t, out, label)
 
 
@@ -140,7 +149,6 @@ SENSITIVITY = [
     ("reference_rate", "Reference: 22 batches/h, 14 machines"),
     ("rate_44", "44 batches/h"),
     ("rate_88", "88 batches/h"),
-    ("rate_176", "176 batches/h"),
     ("group_max_8", "Groups of 8 at most"),
     ("group_max_16", "Groups of 16 at most"),
     ("plan_time_x0.5", "Planning takes half the time"),
@@ -156,6 +164,7 @@ SENSITIVITY = [
     ("outage_300", "Publisher (or shard 0) down 300 s"),
     ("stuck_reads", "Reads may hang (REST reads off)"),
     ("no_hangs", "No hanging pushes"),
+    ("lanes_fixed", "Site lanes push at fixed times"),
 ]
 
 
@@ -171,21 +180,21 @@ def figures(theme, d):
     top = max(max(v) for v in late.values())
     machines = [4, 10, 13, 14, 20]
     busy = {a: [c[f"machines_{n}"][a]["batches_hour"] for n in machines] for a in SHOWN}
-    diff = lambda case, arm="single": c[case][arm]["vs_distributed"]["published"]
-    rows = [(name, diff(k)["mean"], *diff(k)["ci95"]) for k, name in SENSITIVITY]
+    diff = lambda case, arm: (lambda d: (d["mean"], *d["ci95"]))(c[case][arm]["vs_distributed"]["published"])
+    rows = [(name, {a: diff(k, a) for a in SHOWN[1:]}) for k, name in SENSITIVITY]
     return {
         "saturation": lines(theme, rates, late, rate_ticks(top), "batches/h checked", "Checked batches per hour, 14 machines", "Batches landed per hour against batches checked per hour", ("everything lands", rates)),
         "machines": lines(theme, machines, busy, rate_ticks(max(max(v) for v in busy.values())), "machines", "Machines in all, the publisher included", "Batches landed per hour against number of machines"),
-        "sensitivity": forest(theme, rows, (-150, 100), (-150, -100, -50, 0, 50, 100), "Paired difference in landed batches, single publisher minus distributed", "Landed batches in 4 simulated hours, single publisher (up to 32) minus distributed"),
-        "reads": bars(theme, [(SHORT[a], a if a in THEMES[theme] else "single", c["reference_rate"][a]["reads_per_batch_pooled"]) for a in ("distributed", "single_cap12", "single", "single_all")], "Git reads of main per landed batch"),
+        "sensitivity": forest(theme, rows, (-100, 100), (-100, -50, 0, 50, 100), "Paired difference in landed batches, single publisher minus distributed", "Landed batches in 4 simulated hours, difference from distributed landing as today"),
+        "reads": bars(theme, [(SHORT[a], a if a in THEMES[theme] else "single", c["long_22"][a]["all_reads_per_batch_pooled"]) for a in ("distributed", "distributed_all", "single_cap12", "single", "single_all_split")], "Git reads of main per landed batch"),
     }
 
 
 # ---- tables -----------------------------------------------------------------------------
 
 OBSERVED = {
-    "replay_53157679363": ("Reference run 53157679363", dict(groups=18, pushes=163, races=89, hangs=53, published=68)),
-    "replay_53168461729": ("Holdout run 53168461729", dict(groups=21, pushes=100, races=56, hangs=20, published=90)),
+    "replay_53157679363": ("Reference run 53157679363", dict(groups=18, pushes=163, races=89, hangs=53, published=68, wait_p50=1717, wait_p95=5697)),
+    "replay_53168461729": ("Second run 53168461729", dict(groups=21, pushes=100, races=56, hangs=20, published=90, wait_p50=1837, wait_p95=5007)),
 }
 GIT_CASES = dict(reference="22 batches/h", rate_88="88 batches/h", refusals="10 % reads and pushes refused", outage="1,800 s outage, 10 % lost answers", blackout="300 s everything refused")
 
@@ -194,61 +203,75 @@ def tables(d):
     c, g, out = d["cases"], d["git"], {}
     rows = []
     for key, (name, seen) in OBSERVED.items():
-        e = d["backtest"][key]["distributed"]
-        made = dict(groups=e["groups"], pushes=e["pushes"], races=e["races_internal"] + e["races_external"], hangs=e["hangs"], published=e["published"])
-        for k, what in (("groups", "Groups landed"), ("published", "Batches landed"), ("pushes", "Push attempts"), ("races", "Lost races"), ("hangs", "Pushes without an answer")):
+        made = {a: dict(e, races=e["races_internal"] + e["races_external"]) for a, e in d["backtest"][key].items()}
+        for k, what, per in (("groups", "Groups landed", 1), ("published", "Batches landed", 1), ("pushes", "Push attempts", 1), ("races", "Lost races", 1), ("hangs", "Pushes without an answer", 1), ("wait_p50", "Wait P50 of landed batches, min", 60), ("wait_p95", "Wait P95 of landed batches, min", 60)):
             extra = {"groups": "groups_p5_p95", "published": "published_p5_p95"}.get(k)
-            rows.append([name, what, seen[k], num(made[k]), f"{e[extra][0]}–{e[extra][1]}" if extra else ""])
-    out["backtest"] = (["Run", "Distributed arm", "Observed", "Model mean", "Model 5–95 %"], rows)
+            today = made["distributed"]
+            rows.append([name, what, num(seen[k] / per, 0), num(today[k] / per) + (f" ({today[extra][0]}–{today[extra][1]})" if extra else "")] + [num(made[a][k] / per) for a in ("distributed_all", "single_all_split")])
+    out["backtest"] = (["Run", "", "Observed", "Model: distributed (5–95 %)", "Model: shards land site claims", "Model: proposed"], rows)
+    rows = []
+    for key, (name, _) in OBSERVED.items():
+        for a in ("distributed_all", "single_cap12", "single", "single_all_split"):
+            e = d["backtest"][key][a]
+            v = e["vs_distributed"]
+            rows.append([name, NAMES[a], ci(v["published"]), ci(minutes(v["restricted_wait"])), num(d["backtest"][key]["distributed"]["all_reads_per_batch_pooled"]) + " → " + num(e["all_reads_per_batch_pooled"])])
+    out["replayed"] = (["Run", "Architecture", "Batches against today [95 %]", "Mean wait against today, min [95 %]", "Reads per landed batch, site lanes included"], rows)
 
     def arms(case, names):
         rows = []
         for a in names:
             e = c[case][a]
-            v, k = (e.get(n, {}).get("published") for n in ("vs_distributed", "vs_keep"))
-            rows.append([NAMES[a], num(e["published"]), ci(v) if v else "", ci(k) if k else "", num(e["groups_hour"]), num(e["reads_per_batch_pooled"]), num(e["reads"], 0), num(e["pushes"], 0), num(e["lost_checks"]), num(e["wait_p50"] / 60, 0) + " / " + num(e["wait_p95"] / 60, 0), num(e["restricted_wait"] / 60, 0), num(e["lane_wait_p50"] / 60, 0)])
+            v, k = (e.get(n, {}).get("published") for n in ("vs_distributed", "vs_all"))
+            rows.append([NAMES[a], num(e["published"]), ci(v) if v else "", ci(k) if k else "", num(e["groups_hour"]), num(e["reads_per_batch_pooled"]), num(e["all_reads"], 0), num(e["all_pushes"], 0), num(e["lost_checks"]), num(e["wait_p50"] / 60, 0) + " / " + num(e["wait_p95"] / 60, 0), num(e["restricted_wait"] / 60, 0), num(e["lane_wait_p50"] / 60, 0)])
         return rows
 
-    head = ["Architecture", "Batches landed", "Against today [95 %]", "Against checks kept [95 %]", "Group landings/h", "Reads per batch", "Reads", "Pushes", "Checks lost", "Wait P50 / P95, min", "Mean wait incl. open, min", "Site lane wait P50, min"]
-    every = ("distributed", "distributed_keep", "single_serial", "single_cap12", "single", "single_all")
-    out["reference"] = (head, arms("reference_rate", every + ("distributed_split", "single_split")))
-    out["long"] = (head, arms("long_22", every))
+    head = ["Architecture", "Batches landed", "Against today [95 %]", "Against shards landing site claims [95 %]", "Group landings/h", "Reads per batch, without site lanes", "All reads, site lanes included", "All pushes, site lanes included", "Checks lost", "Wait P50 / P95, min", "Mean wait incl. open, min", "Site lane wait P50, min"]
+    every = ("distributed", "distributed_keep", "distributed_all", "single_serial", "single_cap12", "single", "single_all", "single_all_split")
+    out["reference"] = (head, arms("reference_rate", every + ("distributed_split", "distributed_all_split", "single_split")))
+    out["long"] = (head, arms("long_22", every + ("single_split",)))
+    out["max12"] = (head, arms("long_22_max12", ("distributed", "distributed_all", "single", "single_all", "single_all_split")))
+    out["max12"] = (head, [[r[0].replace("up to 32", "up to 12"), *r[1:]] for r in out["max12"][1]])
     out["long44"] = (head, arms("long_44", every))
     out["busy"] = (head, arms("busy_checkers", every))
     rows = []
     for r in (22, 44, 66, 88, 132, 176, 352):
-        for a in ("distributed", "single_cap12", "single", "single_all"):
+        for a in ("distributed", "distributed_all", "single_cap12", "single", "single_all", "single_all_split"):
             e = c[f"long_{r}"][a]
             big = c[f"long_{r}_max64"].get(a)
             rows.append([r, NAMES[a], num(e["late_batches_hour"]), num(big["late_batches_hour"]) if big and a != "single_cap12" else "", signed(e["queue_growth_hour"]), num(100 * e["landing_busy"], 0) + " %", num(e["reads_per_batch_pooled"])])
-    out["saturation"] = (["Checked/h", "Architecture", "Landed/h, hours 6–12", "Same, groups up to 64", "Backlog growth per hour", "Landing machine busy", "Reads per batch"], rows)
+    out["saturation"] = (["Checked/h", "Architecture", "Landed/h, hours 6–12", "Same, groups up to 64", "Backlog growth per hour", "Landing machine busy", "Reads per batch, without site lanes"], rows)
     rows = []
     for s in (0, 5, 10, 15, 20, 30, 45, 60):
         e = c[f"long_22_member_{s}" if s else "long_22"]
-        rows.append([s, num(e["distributed"]["published"])] + [ci(e[a]["vs_distributed"]["published"]) for a in ("single_cap12", "single", "single_all")] + [ci(e["single"]["vs_keep"]["published"])])
-    out["member"] = (["Planning, s per batch in the group", "Distributed, batches in 12 h", "Single ≤ 12", "Single ≤ 32", "Single ≤ 32 with site claims", "Single ≤ 32 against checks kept"], rows)
+        rows.append([s, num(e["distributed"]["published"])] + [ci(e[a]["vs_distributed"]["published"]) for a in ("distributed_all", "single_cap12", "single", "single_split", "single_all", "single_all_split")])
+    out["member"] = (["Planning, s per batch in the group", "Distributed, batches in 12 h", "Shards land site claims", "Single ≤ 12", "Single ≤ 32", "Single ≤ 32, touched batch leaves", "Single ≤ 32 with site claims", "Proposed (both)"], rows)
     rows = []
     for s in (0, 300, 1800, 7200):
-        for a in ("distributed", "distributed_keep", "single", "single_all"):
+        for a in ("distributed", "distributed_all", "single", "single_all_split"):
             e = c[f"long_outage_{s}" if s else "long_22"][a]
             rows.append([f"{s:,}", NAMES[a], num(e["published"]), num(e["wait_p50"] / 60, 0), num(e["wait_p95"] / 60, 0), num(e["restricted_wait"] / 60, 0), num(e["lost_checks"])])
     out["outage"] = (["Outage, s", "Architecture", "Batches landed in 12 h", "Wait P50, min", "Wait P95, min", "Mean wait incl. open, min", "Checks lost"], rows)
     rows = []
-    for k, name in SENSITIVITY + [(f"machines_{n}", f"Checkers always have work, {n} machines") for n in (4, 10, 13, 14, 20)] + [(f"group_wait_{w}", f"Group waits {w} s") for w in (0, 30, 60, 120, 300, 900)] + [(f"blackout_{s}", f"Everything refused for {s} s") for s in (60, 180, 300)] + [(f"outage_{s}", f"Outage {s} s") for s in (60, 180)] + [(f"{x}_refusal_10", f"10 % of {y} refused") for x, y in (("fetch", "reads"), ("push", "pushes"))] + [(f"plan_per_member_{s}", f"Planning +{s} s per batch") for s in (5, 10, 20, 30, 45)] + [("plan_time_x0.1", "Planning takes a tenth of the time"), ("plan_time_x0.25", "Planning takes a quarter of the time"), ("short_push", "Pushes answered within 30 s"), ("group_max_1", "Groups of 1"), ("group_max_4", "Groups of 4 at most"), ("group_max_32", "Groups of 32 at most"), ("lanes_fixed", "Site lanes do not react to our pushes"), ("no_outside", "No other pushes at all"), ("handoff_30", "Handoff takes 30 s, checkers always have work")]:
+    for k, name in SENSITIVITY + [("rate_176", "176 batches/h")] + [(f"machines_{n}", f"Checkers always have work, {n} machines") for n in (4, 10, 13, 14, 20)] + [(f"group_wait_{w}", f"Group waits {w} s") for w in (0, 30, 60, 120, 300, 900)] + [(f"blackout_{s}", f"Everything refused for {s} s") for s in (60, 180, 300)] + [(f"outage_{s}", f"Outage {s} s") for s in (60, 180)] + [(f"{x}_refusal_10", f"10 % of {y} refused") for x, y in (("fetch", "reads"), ("push", "pushes"))] + [(f"plan_per_member_{s}", f"Planning +{s} s per batch") for s in (5, 10, 20, 30, 45)] + [("plan_time_x0.1", "Planning takes a tenth of the time"), ("plan_time_x0.25", "Planning takes a quarter of the time"), ("short_push", "Pushes answered within 30 s"), ("group_max_1", "Groups of 1"), ("group_max_4", "Groups of 4 at most"), ("group_max_32", "Groups of 32 at most"), ("lanes_double", "Twice as many site claims"), ("claims_touched", "Site claims can be touched too"), ("no_outside", "No other pushes at all"), ("handoff_30", "Handoff takes 30 s, checkers always have work")]:
         v = c[k]
-        rows.append([name, num(v["distributed"]["published"])] + [ci(v[a]["vs_distributed"]["published"]) for a in ("single_cap12", "single", "single_all")] + [num(v["distributed"]["reads_per_batch_pooled"]) + " → " + num(v["single"]["reads_per_batch_pooled"])])
-    out["screening"] = (["Scenario", "Distributed, batches", "Single ≤ 12", "Single ≤ 32", "Single ≤ 32 with site claims", "Reads per batch"], rows)
+        rows.append([name, num(v["distributed"]["published"])] + [ci(v[a]["vs_distributed"]["published"]) for a in ("distributed_all", "single_cap12", "single", "single_all", "single_all_split")] + [ci(v["single_all_split"]["vs_all"]["published"]), num(v["distributed"]["all_reads_per_batch_pooled"]) + " → " + num(v["single_all_split"]["all_reads_per_batch_pooled"])])
+    out["screening"] = (["Scenario", "Distributed, batches", "Shards land site claims", "Single ≤ 12", "Single ≤ 32", "Single ≤ 32 with site claims", "Proposed", "Proposed against shards landing site claims", "Reads per batch, site lanes included, today → proposed"], rows)
     rows = []
     for case, name in GIT_CASES.items():
         for a, e in g[case]["arms"].items():
             v = e["vs_distributed"].get("published")
-            rows.append([name, NAMES[a], len(g[case]["seeds"]), num(e["git"]["published"]), ci(v) if v else "", ci(e["vs_keep"]["published"]) if e["vs_keep"] else "", num(e["reads_per_batch_pooled"]), num(e["git"]["races"]), num(e["model"]["published"]), ci(e["model_minus_git"]["published"]), sum(e["safety"].values())])
-    out["git"] = (["Scenario", "Architecture", "Pairs", "Batches landed in 4 h", "Against today [95 %]", "Against checks kept [95 %]", "Reads per batch", "Lost races", "Model, same seeds", "Model minus Git [95 %]", "Safety violations"], rows)
+            rows.append([name, NAMES[a], len(g[case]["seeds"]), num(e["git"]["published"]), ci(v) if v else "", ci(e["vs_all"]["published"]) if e["vs_all"] else "", num(e["reads_per_batch_pooled"]), num(e["git"]["races"]), num(e["model"]["published"]), ci(e["model_minus_git"]["published"]), sum(e["safety"].values())])
+    out["git"] = (["Scenario", "Architecture", "Pairs", "Batches landed in 4 h", "Against today [95 %]", "Against shards landing site claims [95 %]", "Reads per batch, without site lanes", "Lost races", "Model, mean of 40 runs on the same input", "Model minus Git [95 %]", "Safety violations"], rows)
     rows = []
     for a, e in g["reference"]["arms"].items():
         k = e["cost"]
         rows.append([NAMES[a], num(k["http"], 0), num(k["bytes_out"] / 1e6, 2), num(k["bytes_in"] / 1e6, 2), num(k["client_cpu_s"]), num(k["server_cpu_s"]), num(k["peak_rss_kb"] / 1024, 0), num(k["queue_bytes"] / 1024, 0), num(k["handoff_bytes"] / 1024, 0), num(k["handoff_ms_p50"], 0) + " / " + num(k["handoff_ms_p95"], 0)])
     out["cost"] = (["Architecture", "HTTP requests", "MB from server", "MB to server", "Client CPU s", "Server CPU s", "Peak RSS of one process, MB", "Queue file, KB", "Bundles, KB", "Handoff P50 / P95, ms"], rows)
+    rows = []
+    for a, e in d["criteria"]["arms"].items():
+        pc = lambda x: num(100 * x, 0) + " %"
+        rows.append([NAMES[a], pc(e["grows_two_hours_in_a_row"]), pc(e["backlog_over"]["44"]), pc(e["backlog_over"]["66"]), pc(e["rises_over_12_h_by_more_than"]["2"]), pc(e["rises_over_12_h_by_more_than"]["3"]), num(e["reads_per_batch"]["mean"]), num(e["restricted_wait"]["mean"] / 60, 0) + " ± " + num(e["restricted_wait"]["sd"] / 60, 0), num(e["lane_wait_p50"]["mean"] / 60, 0) + " ± " + num(e["lane_wait_p50"]["sd"] / 60, 0)])
+    out["criteria"] = (["Architecture", "Backlog grows two hours in a row", "Backlog above 2 h of supply", "Backlog above 3 h of supply", "Rises by over 2 batches/h for 12 h", "Rises by over 3 batches/h for 12 h", "Reads per batch", "Mean wait of a day, min (± SD)", "Site lane wait P50, min (± SD)"], rows)
     return out
 
 
@@ -265,11 +288,15 @@ def as_html(table):
 
 # ---- outputs ----------------------------------------------------------------------------
 
+LEAD = (
+    "A single publisher would mainly save GitHub traffic: in the model, one publisher for checked batches and site claims needs about an eighth of today's reads of main and a tenth of the pushes. It does not raise throughput at today's load of about 22 checked batches per hour.",
+    "Most of the shorter wait comes from landing the site lanes' claims together with the checked batches, which today's shards could do too, and which alone saves about 40 % of the reads. A publisher that only replaces the shards is worse than today. None of this was measured on GitHub.",
+)
 STYLE = (
     ":root{color-scheme:dark;background:#0e151d;color:#eaf1f8}*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui;background:#0e151d;color:#eaf1f8}"
-    "main{max-width:1120px;margin:auto;padding:20px}a{color:#77b7ff}h1{font-size:clamp(23px,4vw,32px);margin:0 0 8px}h2{font-size:20px;margin:0 0 6px}p,small{color:#a9bacb}"
+    "main{max-width:1120px;margin:auto;padding:20px}a{color:#77b7ff}h1{font-size:clamp(23px,4vw,32px);margin:0 0 8px}h2{font-size:20px;margin:0 0 6px}*+h2{margin-top:22px}.kind+h2{margin-top:0}p,small{color:#a9bacb}"
     "section{background:#15202b;border:1px solid #2b3a49;border-radius:12px;padding:16px;margin:16px 0}.kind{display:inline-block;font-size:13px;font-weight:600;color:#eaf1f8;border:1px solid #526478;border-radius:6px;padding:2px 8px;margin-bottom:8px}"
-    "svg{display:block;width:100%;max-width:760px;height:auto;margin:10px 0}.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:13px;width:100%}th,td{text-align:left;padding:7px 9px;border-bottom:1px solid #2b3a49;vertical-align:top;font-variant-numeric:tabular-nums}th{color:#a9bacb}"
+    "svg{display:block;width:100%;min-width:600px;max-width:760px;height:auto;margin:10px 0}.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:13px;width:100%}th,td{text-align:left;padding:7px 9px;border-bottom:1px solid #2b3a49;vertical-align:top;font-variant-numeric:tabular-nums}th{color:#a9bacb}"
     "summary{cursor:pointer;color:#77b7ff;padding:6px 0}#tip{position:fixed;display:none;pointer-events:none;white-space:pre-line;background:#0e151d;border:1px solid #526478;border-radius:6px;padding:6px 9px;font-size:13px;z-index:2000}@media(max-width:480px){main{padding:12px}section{padding:12px}}"
 )
 SCRIPT = (
@@ -280,18 +307,17 @@ SCRIPT = (
 
 
 def page(d):
-    f, t = figures("dark", d), tables(d)
+    f, t = {n: f'<div class="scroll">{s}</div>' for n, s in figures("dark", d).items()}, tables(d)
     fold = lambda name, title: f"<details><summary>{esc(title)}</summary>{as_html(t[name])}</details>"
-    lead = json.loads((RESULTS / "summary.json").read_text())["dashboard"]
     parts = [
         '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Single publisher benchmark</title><style>', STYLE, "</style></head><body><main>",
-        "<h1>Single publisher or distributed landing?</h1>", *(f"<p>{esc(x)}</p>" for x in lead),
+        "<h1>Single publisher or distributed landing?</h1>", *(f"<p>{esc(x)}</p>" for x in LEAD),
         f'<p><a href="{REPO}docs/SINGLE-PUBLISHER-REPORT.md">Full report</a> · <a href="{REPO}benchmarks/publisher/README.md">Raw data and reproduction</a></p>',
-        '<section id="observed"><span class="kind">Historical observation</span><h2>What two real runs did, and how close the model comes</h2><p>Observed numbers come from job logs. The model saw service times of the reference run only.</p>', as_html(t["backtest"]), "</section>",
+        '<section id="observed"><span class="kind">Historical observation</span><h2>What two real runs did, and how close the model comes</h2><p>Observed numbers come from job logs. The model saw service times of the reference run only. Each run has its own checked batches, outside pushes and hang periods.</p>', as_html(t["backtest"]), "<h2>The alternatives, replayed on the same two runs</h2><p>Simulation on historical input.</p>", as_html(t["replayed"]), "</section>",
         '<section id="model"><span class="kind">Simulation</span><h2>Landed batches by load</h2><p>Simulated 12-hour runs, second half, 200 paired seeds. Simulated hours, not production.</p>', f["saturation"], fold("saturation", "Table: saturation"),
         "<h2>Upper bound: checkers always have work</h2><p>A distributed machine stops checking while it lands. Supply was about 22 batches per hour in the real run, so this is a bound, not a forecast. Simulated 4-hour runs, same number of machines in both architectures.</p>", f["machines"], fold("busy", "Table: 14 machines that always have work"),
         "<h2>What the answer depends on</h2><p>Difference in landed batches over 4 simulated hours, mean and 95 % interval over 200 paired seeds.</p>", f["sensitivity"], fold("screening", "Table: every screened scenario"),
-        "<h2>Git reads per landed batch</h2><p>22 batches per hour, 14 machines.</p>", f["reads"], fold("reference", "Table: reference load"), fold("member", "Table: if planning takes longer for larger groups"), fold("outage", "Table: outages"), "</section>",
+        "<h2>Git reads of main per landed batch</h2><p>22 batches per hour, 14 machines, 12 simulated hours. What the site lanes read for themselves is included.</p>", f["reads"], fold("reference", "Table: reference load"), fold("member", "Table: if planning takes longer for larger groups"), fold("outage", "Table: outages"), fold("criteria", "Table: which stop rules would work in a pilot"), "</section>",
         '<section id="git"><span class="kind">Local Git measurement</span><h2>Real Git processes against a local server</h2><p>Every machine is a process with its own clone. Waiting is compressed 60 times, so only counts are results, not speed. No traffic left the test machine.</p>', as_html(t["git"]), fold("cost", "Table: measured cost of one 4-hour run, reference load"), "</section>",
         '</main><div id="tip" role="status"></div><script>', SCRIPT, "</script></body></html>",
     ]

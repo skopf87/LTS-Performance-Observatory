@@ -30,7 +30,7 @@ METRICS = (
     "arrived", "published", "batches_hour", "groups", "groups_hour", "group_mean", "reads", "reads_per_batch", "reads_per_landing",
     "pushes", "races_internal", "races_external", "hangs", "write_refusals", "read_refusals", "abandoned_groups", "lost_checks",
     "rechecks", "wait_p50", "wait_p95", "wait_p99", "restricted_wait", "restricted_p95", "landing_busy", "checker_blocked",
-    "queue_end", "queue_growth_hour", "late_batches_hour", "lane_landings", "lane_wait_p50", "lane_wait_p95",
+    "queue_end", "queue_growth_hour", "late_batches_hour", "lane_landings", "lane_wait_p50", "lane_wait_p95", "lane_reads", "lane_pushes",
 )
 HOUR = 3600
 
@@ -131,12 +131,14 @@ def interval(values, seed=0, rounds=1000):
     return [means[int(0.025 * rounds)], means[int(0.975 * rounds) - 1]]
 
 
-LESS_IS_BETTER = {"reads", "pushes", "races", "hangs", "restricted_wait", "lost_checks"}
+LESS_IS_BETTER = {"reads", "pushes", "races", "hangs", "restricted_wait", "lost_checks", "lane_wait_p50"}
 
 
 def paired(one, other, key):
     """Mean difference over common seeds. share_better: seeds in which `one` is better, ties not counted."""
     d = [one[s][key] - other[s][key] for s in one if s in other and one[s][key] is not None and other[s][key] is not None]
+    if not d:  # no site lanes in this case: no lane wait either
+        return None
     sign = -1 if key in LESS_IS_BETTER else 1
     return dict(mean=statistics.mean(d), ci95=interval(d), share_better=sum(sign * x > 0 for x in d) / len(d))
 
@@ -162,6 +164,9 @@ def summarise(rows):
             groups = sorted(r["groups"] for r in rs)
             e["groups_p5_p95"] = [groups[int(0.05 * len(rs))], groups[int(0.95 * len(rs)) - 1]]
             e["reads_per_batch_pooled"] = sum(r["reads"] for r in rs) / max(1, sum(r["published"] for r in rs))
+            # What GitHub sees: the site lanes that still land for themselves included.
+            e["all_reads"], e["all_pushes"] = e["reads"] + e["lane_reads"], e["pushes"] + e["lane_pushes"]
+            e["all_reads_per_batch_pooled"] = sum(r["reads"] + r["lane_reads"] for r in rs) / max(1, sum(r["published"] for r in rs))
             e["seeds"] = len(rs)
             for name, base in BASES:
                 if arm not in (base, "distributed") and base in arms:

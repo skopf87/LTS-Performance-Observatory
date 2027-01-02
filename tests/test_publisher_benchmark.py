@@ -214,6 +214,14 @@ class RealGit(unittest.TestCase):
                 if "all" in arm:
                     self.assertGreater(r["lane_landings"], 0)
 
+    def test_the_group_wait_counts_from_the_check_as_in_the_model(self):
+        # Batch 2 is checked while batch 1 lands (900 to about 1,530 s). It is due at 1,900 s and on main
+        # at about 2,530 s. Counted from the end of that landing it would miss the time budget.
+        plan, times = Plan(1, 2800, arrivals=((0.0, 0, 1), (1000.0, 0, 2))), replace(FAST, plan_base=(600,))
+        architecture, options = ARMS["distributed"]
+        self.assertEqual(simulate(architecture, plan, World(()), times, 1, **options)["published"], 2)
+        self.assertEqual(bench(*bench_spec(plan, World(()), times, "distributed", 1, 200, 20))["published"], 2)
+
     def test_the_audit_sees_duplicates_and_stale_checks(self):
         """Negative control: the audit must fail on a history that breaks both rules."""
         import tempfile

@@ -367,6 +367,31 @@ Local Git measurement, 4 virtual hours per run, 12 paired seeds per scenario. Wi
 <!-- table:git -->
 | Scenario | Architecture | Pairs | Batches landed in 4 h | Against today [95 %] | Against shards landing site claims [95 %] | Reads per batch, without site lanes | Lost races | Model, mean of 40 runs on the same input | Model minus Git [95 %] | Safety violations |
 |---|---|---|---|---|---|---|---|---|---|---|
+| 22 batches/h | Distributed, as today | 12 | 61.0 |  |  | 12.4 | 138.9 | 61.0 | +0.0 [−2.9, +3.2] | 0 |
+| 22 batches/h | Distributed, checks kept, shards also land site claims | 12 | 65.5 | +4.5 [+0.8, +8.7] |  | 11.3 | 121.5 | 66.8 | +1.3 [−1.3, +4.0] | 0 |
+| 22 batches/h | Single, 4 planners, groups up to 12 | 12 | 56.8 | −4.2 [−12.4, +4.3] | −8.8 [−15.8, −0.9] | 2.1 | 15.9 | 56.7 | −0.1 [−7.8, +7.8] | 0 |
+| 22 batches/h | Single, 4 planners, groups up to 32 | 12 | 67.3 | +6.3 [+0.3, +12.0] | +1.8 [−3.0, +5.8] | 2.5 | 21.4 | 60.5 | −6.8 [−10.8, −2.8] | 0 |
+| 22 batches/h | Proposed: as above, a touched batch leaves the group | 12 | 69.8 | +8.8 [+3.0, +15.2] | +4.2 [−1.5, +9.8] | 2.7 | 20.4 | 68.9 | −0.8 [−5.1, +3.5] | 0 |
+| 88 batches/h | Distributed, as today | 12 | 208.4 |  |  | 5.8 | 216.3 | 201.1 | −7.3 [−15.8, +1.7] | 0 |
+| 88 batches/h | Distributed, checks kept, shards also land site claims | 12 | 244.0 | +35.6 [+21.7, +48.9] |  | 3.9 | 152.3 | 242.2 | −1.8 [−7.6, +3.9] | 0 |
+| 88 batches/h | Single, 4 planners, groups up to 12 | 12 | 97.0 | −111.4 [−128.8, −95.0] | −147.0 [−162.5, −130.9] | 1.6 | 16.8 | 99.6 | +2.6 [−10.9, +15.1] | 0 |
+| 88 batches/h | Single, 4 planners, groups up to 32 | 12 | 115.2 | −93.2 [−104.7, −81.8] | −128.8 [−142.9, −115.7] | 1.3 | 11.0 | 122.6 | +7.4 [−5.0, +21.0] | 0 |
+| 88 batches/h | Proposed: as above, a touched batch leaves the group | 12 | 243.4 | +35.0 [+19.3, +50.3] | −0.6 [−18.8, +16.3] | 0.8 | 21.0 | 243.2 | −0.2 [−14.2, +15.5] | 0 |
+| 10 % reads and pushes refused | Distributed, as today | 12 | 56.7 |  |  | 14.9 | 127.9 | 59.1 | +2.5 [+0.3, +4.8] | 0 |
+| 10 % reads and pushes refused | Distributed, checks kept, shards also land site claims | 12 | 65.3 | +8.7 [+4.3, +13.3] |  | 12.2 | 108.5 | 65.5 | +0.2 [−1.7, +2.4] | 0 |
+| 10 % reads and pushes refused | Single, 4 planners, groups up to 12 | 12 | 51.8 | −4.9 [−12.9, +2.5] | −13.6 [−22.5, −4.5] | 2.6 | 15.0 | 52.1 | +0.4 [−6.5, +7.4] | 0 |
+| 10 % reads and pushes refused | Single, 4 planners, groups up to 32 | 12 | 55.1 | −1.6 [−12.5, +9.0] | −10.2 [−19.8, −0.8] | 3.0 | 17.2 | 56.2 | +1.1 [−8.9, +10.8] | 0 |
+| 10 % reads and pushes refused | Proposed: as above, a touched batch leaves the group | 12 | 67.6 | +10.9 [+4.9, +16.2] | +2.2 [−2.5, +6.6] | 2.8 | 17.2 | 66.4 | −1.2 [−4.3, +2.2] | 0 |
+| 1,800 s outage, 10 % lost answers | Distributed, as today | 12 | 60.1 |  |  | 12.7 | 137.4 | 61.1 | +1.0 [−2.6, +4.2] | 0 |
+| 1,800 s outage, 10 % lost answers | Distributed, checks kept, shards also land site claims | 12 | 65.7 | +5.6 [+2.4, +8.7] |  | 11.2 | 120.0 | 66.4 | +0.7 [−1.0, +2.5] | 0 |
+| 1,800 s outage, 10 % lost answers | Single, 4 planners, groups up to 12 | 12 | 52.5 | −7.6 [−15.1, −0.3] | −13.2 [−20.0, −6.2] | 2.1 | 13.3 | 52.2 | −0.3 [−6.7, +6.4] | 0 |
+| 1,800 s outage, 10 % lost answers | Single, 4 planners, groups up to 32 | 12 | 51.5 | −8.6 [−15.7, −0.2] | −14.2 [−20.1, −7.3] | 2.7 | 16.8 | 54.6 | +3.1 [−4.3, +9.6] | 0 |
+| 1,800 s outage, 10 % lost answers | Proposed: as above, a touched batch leaves the group | 12 | 64.2 | +4.1 [−3.2, +12.1] | −1.5 [−8.4, +5.0] | 2.5 | 18.0 | 68.2 | +4.0 [−0.7, +9.5] | 0 |
+| 300 s everything refused | Distributed, as today | 12 | 61.4 |  |  | 12.9 | 138.3 | 60.3 | −1.1 [−4.5, +1.8] | 0 |
+| 300 s everything refused | Distributed, checks kept, shards also land site claims | 12 | 66.0 | +4.6 [+0.6, +8.3] |  | 11.5 | 122.9 | 66.8 | +0.8 [−1.3, +3.4] | 0 |
+| 300 s everything refused | Single, 4 planners, groups up to 12 | 12 | 57.3 | −4.1 [−11.2, +3.2] | −8.7 [−17.0, −0.8] | 2.1 | 15.6 | 56.0 | −1.3 [−10.1, +7.1] | 0 |
+| 300 s everything refused | Single, 4 planners, groups up to 32 | 12 | 49.7 | −11.8 [−20.3, −3.0] | −16.3 [−26.0, −7.2] | 3.1 | 17.9 | 59.5 | +9.8 [+2.6, +18.0] | 0 |
+| 300 s everything refused | Proposed: as above, a touched batch leaves the group | 12 | 70.2 | +8.8 [+2.4, +15.3] | +4.2 [−1.8, +10.1] | 2.5 | 18.7 | 69.0 | −1.2 [−5.3, +3.4] | 0 |
 <!-- end:git -->
 
 @GIT_TEXT
@@ -376,6 +401,11 @@ Measured cost of one run at 22 batches per hour:
 <!-- table:cost -->
 | Architecture | HTTP requests | MB from server | MB to server | Client CPU s | Server CPU s | Peak RSS of one process, MB | Queue file, KB | Bundles, KB | Handoff P50 / P95, ms |
 |---|---|---|---|---|---|---|---|---|---|
+| Distributed, as today | 2,693 | 4.93 | 0.94 | 40.4 | 14.2 | 30 | 0 | 0 | 0 / 0 |
+| Distributed, checks kept, shards also land site claims | 1,524 | 3.26 | 0.64 | 24.1 | 8.5 | 30 | 0 | 0 | 0 / 0 |
+| Single, 4 planners, groups up to 12 | 1,071 | 2.17 | 0.48 | 18.9 | 6.0 | 31 | 59 | 192 | 7 / 43 |
+| Single, 4 planners, groups up to 32 | 1,156 | 2.14 | 0.53 | 20.2 | 6.0 | 31 | 64 | 192 | 7 / 24 |
+| Proposed: as above, a touched batch leaves the group | 396 | 0.46 | 0.33 | 11.9 | 2.0 | 31 | 75 | 211 | 7 / 34 |
 <!-- end:cost -->
 
 @COST_TEXT

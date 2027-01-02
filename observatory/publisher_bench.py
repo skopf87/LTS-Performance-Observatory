@@ -364,13 +364,15 @@ def shard_main(cfg, m, out):
     wait_start(cfg)
     while me.now() < horizon:
         now = me.now()
+        fresh = []
         for source in (mine, again):
             while source and source[0][0] <= now:
-                b = source.pop(0)[1]
-                if checks([b]):
-                    me.deps.setdefault(b, cfg["batches"][str(b)]["dep"])
-                group.append((now, b))
-                checked_at[b] = now
+                fresh.append(source.pop(0))
+        for t, b in sorted(fresh):
+            if checks([b]):
+                me.deps.setdefault(b, cfg["batches"][str(b)]["dep"])
+            group.append((t, b))  # the group wait counts from the check, also for one made during a landing
+            checked_at[b] = t
         if me.crash_at is not None and now >= me.crash_at:  # down between two landings
             me.crash_at = None
             time.sleep(max(0, (outage[1] - now) / cfg["scale"]))
@@ -385,7 +387,7 @@ def shard_main(cfg, m, out):
         whole = list(members)
         try:
             ok, tip = me.land(members, rules, lambda base, tip, ms: tips.append((tip, list(ms))))
-            group = [(now, b) for b in whole if b not in members] + group
+            group = [(checked_at[b], b) for b in whole if b not in members] + group
         except Crash:  # unlanded checks were only on this machine; what landed is found on main
             time.sleep(max(0, (outage[1] - me.now()) / cfg["scale"]))
             ok = False
@@ -405,7 +407,7 @@ def shard_main(cfg, m, out):
         elif ok is None:
             break
         elif rules.keep:
-            group = [(now, b) for b in members] + group
+            group = [(checked_at[b], b) for b in members] + group
         else:
             forget(members)
     out.put(me.report(done=checks(done), lost=lost))

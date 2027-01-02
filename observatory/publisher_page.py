@@ -260,8 +260,8 @@ def tables(d):
     for case, name in GIT_CASES.items():
         for a, e in g[case]["arms"].items():
             v = e["vs_distributed"].get("published")
-            rows.append([name, NAMES[a], len(g[case]["seeds"]), num(e["git"]["published"]), ci(v) if v else "", ci(e["vs_all"]["published"]) if e["vs_all"] else "", num(e["reads_per_batch_pooled"]), num(e["git"]["races"]), num(e["model"]["published"]), ci(e["model_minus_git"]["published"]), sum(e["safety"].values())])
-    out["git"] = (["Scenario", "Architecture", "Pairs", "Batches landed in 4 h", "Against today [95 %]", "Against shards landing site claims [95 %]", "Reads per batch, without site lanes", "Lost races", "Model, mean of 40 runs on the same input", "Model minus Git [95 %]", "Safety violations"], rows)
+            rows.append([name, NAMES[a], len(g[case]["seeds"]), num(e["git"]["published"]), ci(v) if v else "", ci(e["vs_all"]["published"]) if e["vs_all"] else "", num(e["reads_per_batch_pooled"]), num(e["git"]["races"]), num(e["model"]["published"]), ci(e["model_minus_git"]["published"]), num(e["git"]["reads"], 0) + ", " + ci(e["model_minus_git"]["reads"]), sum(e["safety"].values())])
+    out["git"] = (["Scenario", "Architecture", "Pairs", "Batches landed in 4 h", "Against today [95 %]", "Against shards landing site claims [95 %]", "Reads per batch, without site lanes", "Lost races", "Model, mean of 40 runs on the same input", "Model minus Git [95 %]", "Reads: Git, model minus Git [95 %]", "Safety violations"], rows)
     rows = []
     for a, e in g["reference"]["arms"].items():
         k = e["cost"]
@@ -289,8 +289,8 @@ def as_html(table):
 # ---- outputs ----------------------------------------------------------------------------
 
 LEAD = (
-    "A single publisher would mainly save GitHub traffic: in the model, one publisher for checked batches and site claims needs about an eighth of today's reads of main and a tenth of the pushes. It does not raise throughput at today's load of about 22 checked batches per hour.",
-    "Most of the shorter wait comes from landing the site lanes' claims together with the checked batches, which today's shards could do too, and which alone saves about 40 % of the reads. A publisher that only replaces the shards is worse than today. None of this was measured on GitHub.",
+    "A single publisher would mainly save GitHub traffic: in the model, one publisher for checked batches and site claims cuts the reads of main per landed batch to between a fifth and an eighth of today's. It does not raise throughput at today's load of about 22 checked batches per hour.",
+    "Most of the shorter wait comes from landing the site lanes' claims together with the checked batches, which shards could do too if they were handed checked claims, and which alone saves a quarter to 40 % of the reads. A publisher that only replaces the shards and keeps groups of up to 12 is worse than today. None of this was measured on GitHub.",
 )
 STYLE = (
     ":root{color-scheme:dark;background:#0e151d;color:#eaf1f8}*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui;background:#0e151d;color:#eaf1f8}"

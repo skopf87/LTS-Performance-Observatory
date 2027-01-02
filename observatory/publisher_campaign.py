@@ -21,7 +21,7 @@ from .publisher_cases import ARMS, bench_spec, same_machines
 from .publisher_experiments import model, paired
 
 HORIZON, SCALE = 4 * 3600, 60
-DRAWS = 40  # model runs per Git trial: same arrivals, pushes and hangs, other random service times
+DRAWS = 40  # model runs per Git trial: same arrivals, pushes and hangs, other service times and touched plans
 BENCH_ARMS = ("distributed", "distributed_all", "single_cap12", "single", "single_all_split")
 CASES = {
     "reference": dict(rate=22),

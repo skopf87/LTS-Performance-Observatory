@@ -127,7 +127,7 @@ class Model(unittest.TestCase):
         self.assertGreater(pushed, 150)
 
     def test_an_unanswered_push_lasts_its_checks_and_the_full_limit(self):
-        # Logs: 151-186 s, median 167 s. The 150 s of `timeout` hold for `git push` alone.
+        # The 150 s of `timeout` hold for `git push` alone.
         clock = landing_sim.Clock()
         world = World((), hangs=((10, 20),))  # open when the push is sent (5 + 8 s), not when its checks begin
         main = landing_sim.Main(clock, world, 1)

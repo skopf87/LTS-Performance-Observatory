@@ -171,7 +171,8 @@ class Driver:
                 early = min(rng.choice(times.notice), took)
                 sent = self.clock.now + early  # checks before the push, then the remote's ref list
                 if inside(world.hangs, sent) or rng.random() < world.write_hang:
-                    # The limit is on `git push` alone, the checks before it come on top. Logs: median 167 s.
+                    # The limit is on `git push` alone, the checks before it come on top. Logs: median 154 s from
+                    # "main moved", 167 s from any previous event; this gives about 162 s.
                     yield early + rules.push_cut
                     value = "hang"
                     continue

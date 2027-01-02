@@ -6,9 +6,9 @@ Three kinds of evidence appear here and are kept apart: **historical observation
 
 ## Executive summary
 
-**A single publisher would mainly save GitHub traffic.** In the model, one publisher for checked batches and site claims needs about an eighth of today's reads of main and a tenth of today's pushes. It does not raise throughput at today's load.
+**A single publisher would mainly save GitHub traffic.** In the model, one publisher for checked batches and site claims cuts the reads of main per landed batch to between a fifth and an eighth of today's. It does not raise throughput at today's load.
 
-**Most of the shorter wait does not need a single publisher.** It comes from landing the site lanes' claims together with the checked batches. Today's shards could do that too, and it would already save about 40 % of the reads. A single publisher then cuts the rest by about five.
+**Most of the shorter wait does not need a single publisher.** It comes from landing the site lanes' claims together with the checked batches. Shards could do that too if they were handed claims that are already checked, which needs new code. It would save a quarter to 40 % of the reads. A single publisher then cuts the rest by three to five.
 
 | Simulation: 12 hours, 22 checked batches per hour, 14 machines | Distributed, as today | Shards also land site claims | Proposed single publisher |
 |---|---|---|---|
@@ -21,12 +21,12 @@ Three kinds of evidence appear here and are kept apart: **historical observation
 
 "Proposed" is one publisher that also lands the site claims, builds groups of up to 32, and lets a batch leave its group when main touches what its plan read.
 
-- **Replacing only the shards is worse than today.** With groups of up to 12 such a publisher lands about 20 per hour when 22 arrive, and batches wait 84 instead of 66 minutes.
-- **The publisher has a limit, distributed landing hardly has one.** The proposed variant keeps up with 44 batches per hour and almost with 66, falls behind at 88 and collapses at 132. Shards that land site claims still keep up at 88.
+- **A publisher that only replaces the shards gains little or loses.** With groups of up to 12 it lands about 20 per hour when 22 arrive, and batches wait 84 instead of 66 minutes. With 32, and if a touched batch may leave its group, it matches today at 22 per hour with 60 % fewer reads, but falls behind at 66.
+- **The publisher reaches its limit much earlier than distributed landing.** The proposed variant keeps up with 44 batches per hour and almost with 66, falls behind at 88 and collapses at 132. At 88 today's landing falls behind by about 6 batches per hour, the proposal by 14, and shards that also land site claims by 1.
 
 **What could overturn this**
 
-- **The wait gain is uncertain.** When the two real runs are replayed, the proposal's mean wait is only 4 and 5 minutes shorter, and for the first run the interval almost reaches zero. Shards that also land site claims do better there (9 minutes). The saving of reads holds in both (12.1 to 1.6 and 9.1 to 2.0 per landed batch).
+- **The wait gain is uncertain.** When the two real runs are replayed, the proposal's mean wait is only 4 and 5 minutes shorter, and for the first run the interval almost reaches zero. Shards that also land site claims save 9 minutes in the first run and 2 in the second. The saving of reads holds in both (12.1 to 1.6 and 9.1 to 2.0 per landed batch).
 - **It depends on how the site lanes behave.** If they pushed at fixed times instead of waiting for the same gaps, the proposal would land slightly fewer batches than today over 4 hours (−2.8 of 66) and as many over 12. Their number (seven) and their share of the pushes are reconstructed, not logged.
 - **It depends on large groups.** The largest group in the logs has 9 batches. With at most 12 the proposal lands no more than today, but still saves reads.
 
@@ -47,17 +47,17 @@ The maintainer withdrew [PR #432784](https://github.com/lefttosolve2/open-math-a
 | Git benchmark | Every machine is a process with its own clone. Fetch, push, lost races, bundles, SQLite transactions and push timeouts are real. Waiting is compressed 60 times ([`publisher_bench.py`](../observatory/publisher_bench.py)) |
 | Recovery tests | Checkers and a publisher around a durable queue, killed with SIGKILL in 300 random runs and 13 fixed scenarios ([details](SINGLE-PUBLISHER.md)) |
 
-Both architectures get the same checked batches at the same times, the same outside pushes, hang periods, refusal rates, time budget and number of machines. The publisher's machine is taken from the checkers. Differences are paired by seed, with 95 % bootstrap intervals over 200 seeds. These intervals describe the spread of the model, **not** the error of its assumptions. They are not corrected for the large number of scenarios, so a single interval that just misses zero means little.
+Both architectures get the same checked batches at the same times, the same outside pushes, hang periods, refusal rates, time budget and number of machines. The publisher's machine is taken from the checkers. The group wait counts from the check in every design. That slightly favours the distributed ones, because their batches keep arriving during a landing, while a real shard checks nothing then. Differences are paired by seed, with 95 % bootstrap intervals over 200 seeds. These intervals describe the spread of the model, **not** the error of its assumptions. They are not corrected for the large number of scenarios, so a single interval that just misses zero means little.
 
 **Architectures compared**
 
 - *Distributed, as today*: 14 shards, groups of up to 12, a group that fails loses its checks.
 - *Distributed, checks kept*: the same, but the checks survive.
-- *Distributed, shards also land site claims*: checks kept, and the site lanes hand their claims to the shards. This is the control for everything a publisher gains only because it takes over the site claims.
+- *Distributed, shards also land site claims*: checks kept, and the site lanes hand their claims to the shards. This is the control for everything a publisher gains only because it takes over the site claims. It is not what upstream does today: shards 0 and 1 may take claims, but they claim, check and push them separately. Upstream reduced this in December, because whole claims had blocked shards for 80 to 231 minutes. The control assumes claims that are already checked.
 - *Single, up to 12* and *up to 32*: checkers hand batches over durably. One publisher pushes, and plans up to four groups beside the landing. With *serial planning* it plans only when the previous landing is over.
 - *Proposed*: up to 32, site claims included, a touched batch leaves the group.
 
-**How the variants were chosen.** The choice of 32 batches, 300 s group wait and four planners was made on a grid over seeds 0 to 39 in an earlier version of the model. Group size mattered most, wait and planners little. In the final grid ([`tuning.csv`](../benchmarks/publisher/results/tuning.csv)) this is not the best cell: eight planners land slightly more at 22 batches per hour, and 900 s needs fewer reads at every load. We kept the setting instead of choosing again. The rule that a touched batch leaves was added after looking at exploratory runs that were not stored. All reported results use other seeds.
+**How the variants were chosen.** The choice of 32 batches, 300 s group wait and four planners was made on a grid over seeds 0 to 39 in an earlier version of the model. Group size mattered most, wait and planners little. In the final grid ([`tuning.csv`](../benchmarks/publisher/results/tuning.csv)) this is not the best cell: eight planners with a 60 s wait land slightly more at 22 batches per hour, and 900 s needs fewer reads at every load. We kept the setting instead of choosing again. The rule that a touched batch leaves was added after looking at exploratory runs that were not stored. All reported results use other seeds.
 
 ## Historical calibration
 
@@ -83,7 +83,7 @@ Model inputs come only from run [53157679363](https://github.com/lefttosolve2/op
 - **The logs show 3.6 to 5.1 landings per hour in the reference run and 4.4 to 6.4 in the second**, depending on whether the whole job time or only the active landing window counts.
 - **Our first simulation gave 9.1.** It had groups of 8 and a 300 s wait instead of 12 and 900 s, no planning time, no pushes that hang until the 150 s limit, and it applied the 91 s to everybody.
 - **The calibrated model still lands too often.** Over the same 4.5 hours of the reference run it gives 5.8 per hour, observed were 4.0. In the second run it gives 7.3 against 5.3. That 5.8 equals one of the maintainer's figures is a coincidence. We did not fit the model to remove the error.
-- **Up to 21 machines land, not 14:** seven site lanes wait for the same gaps. The merger and API merges come on top.
+- **About 20 machines land, not 14:** seven site lanes wait for the same gaps. Shard 0 only sweeps credit by default and landed nothing in either run, which fits the maintainer's 13. The model lets all 14 land. The merger and API merges come on top.
 - **Hanging matters, not only collisions.** 53 of 145 refused pushes got no answer for about 150 s. In six periods of 6 to 17 minutes no Git push by anyone reached main. About one read in ten hung for 17 to 25 minutes. The REST reads (`.github/lanes-main-rest`), on in the second run, cut such reads after 300 s. All scenarios below assume that they stay on.
 
 **How good is the model?** Both runs were replayed with their own checked batches, outside pushes and hang periods. The second run is therefore a conditional check, not a forecast.
@@ -151,8 +151,8 @@ Simulation, 12 hours, 200 paired seeds.
 ![Git reads of main per landed batch](img/phase15-reads.svg)
 
 - **Reads and pushes** fall with every single publisher, because one machine looks at main instead of fourteen. The full saving needs the site claims too. As long as the seven site lanes land for themselves, their own reads remain.
-- **Waits** fall only when the site claims are landed too. Otherwise the publisher is one of eight that compete for the same gaps, against seven site lanes. Today 14 of 21 competitors are shards.
-- **Site claims** wait longer when shards collect them, because a shard waits up to 900 s for its group. A single publisher that serves everybody does not have this cost.
+- **Waits** fall only when the site claims are landed too. Otherwise the publisher is one of eight that compete for the same gaps, against seven site lanes. In the model of today 14 of 21 competitors are shards.
+- **Site claims** wait longer when shards collect them, because a shard waits up to 900 s for its group. The proposed publisher with groups of up to 32 does not have this cost, the other variants that take the claims do (37 to 57 minutes).
 - **Keeping checks** after a failed landing avoids about 25 lost checks in 12 hours and changes little else.
 
 The same with groups of at most 12, as today:
@@ -247,10 +247,10 @@ Simulation, 12 hours. Rates are from hours 6 to 12, so a steady state shows as b
 <!-- end:saturation -->
 
 - **Single, groups of up to 12, batches only:** about 27 per hour at most, and already behind at 22.
-- **Single, up to 32, batches only:** 37 to 39 per hour at most, and slightly behind at 22.
+- **Single, up to 32, batches only:** 36 to 39 per hour at most, and slightly behind at 22.
 - **Proposed:** keeps up with 44 per hour and almost with 66, about as well as today. At 132 its rate falls to 40, below the variant without the rule that touched batches leave (57). Groups planned far ahead grow stale while they wait, and every batch that leaves has to be planned again. Limiting the number of waiting groups may avoid this. We did not test it.
 - **Distributed:** still lands 112 per hour at 132, and 127 if the shards also land the site claims.
-- **The group wait hardly matters** between 0 and 900 s. The group size does. Groups of up to 64 would carry the proposal to about 127 per hour, but nothing near that size has been observed.
+- **The group wait hardly matters** between 0 and 900 s. The group size does. Groups of up to 64 would carry the proposal through 132 per hour, but not through 352, and nothing near that size has been observed.
 
 ### If checkers always have work
 
@@ -365,33 +365,33 @@ If a whole group must be planned again when one batch is touched, 5 to 10 s per 
 Local Git measurement, 4 virtual hours per run, 12 paired seeds per scenario. With so few pairs the intervals are probably too narrow.
 
 <!-- table:git -->
-| Scenario | Architecture | Pairs | Batches landed in 4 h | Against today [95 %] | Against shards landing site claims [95 %] | Reads per batch, without site lanes | Lost races | Model, mean of 40 runs on the same input | Model minus Git [95 %] | Safety violations |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 22 batches/h | Distributed, as today | 12 | 61.0 |  |  | 12.4 | 138.9 | 61.0 | +0.0 [−2.9, +3.2] | 0 |
-| 22 batches/h | Distributed, checks kept, shards also land site claims | 12 | 65.5 | +4.5 [+0.8, +8.7] |  | 11.3 | 121.5 | 66.8 | +1.3 [−1.3, +4.0] | 0 |
-| 22 batches/h | Single, 4 planners, groups up to 12 | 12 | 56.8 | −4.2 [−12.4, +4.3] | −8.8 [−15.8, −0.9] | 2.1 | 15.9 | 56.7 | −0.1 [−7.8, +7.8] | 0 |
-| 22 batches/h | Single, 4 planners, groups up to 32 | 12 | 67.3 | +6.3 [+0.3, +12.0] | +1.8 [−3.0, +5.8] | 2.5 | 21.4 | 60.5 | −6.8 [−10.8, −2.8] | 0 |
-| 22 batches/h | Proposed: as above, a touched batch leaves the group | 12 | 69.8 | +8.8 [+3.0, +15.2] | +4.2 [−1.5, +9.8] | 2.7 | 20.4 | 68.9 | −0.8 [−5.1, +3.5] | 0 |
-| 88 batches/h | Distributed, as today | 12 | 208.4 |  |  | 5.8 | 216.3 | 201.1 | −7.3 [−15.8, +1.7] | 0 |
-| 88 batches/h | Distributed, checks kept, shards also land site claims | 12 | 244.0 | +35.6 [+21.7, +48.9] |  | 3.9 | 152.3 | 242.2 | −1.8 [−7.6, +3.9] | 0 |
-| 88 batches/h | Single, 4 planners, groups up to 12 | 12 | 97.0 | −111.4 [−128.8, −95.0] | −147.0 [−162.5, −130.9] | 1.6 | 16.8 | 99.6 | +2.6 [−10.9, +15.1] | 0 |
-| 88 batches/h | Single, 4 planners, groups up to 32 | 12 | 115.2 | −93.2 [−104.7, −81.8] | −128.8 [−142.9, −115.7] | 1.3 | 11.0 | 122.6 | +7.4 [−5.0, +21.0] | 0 |
-| 88 batches/h | Proposed: as above, a touched batch leaves the group | 12 | 243.4 | +35.0 [+19.3, +50.3] | −0.6 [−18.8, +16.3] | 0.8 | 21.0 | 243.2 | −0.2 [−14.2, +15.5] | 0 |
-| 10 % reads and pushes refused | Distributed, as today | 12 | 56.7 |  |  | 14.9 | 127.9 | 59.1 | +2.5 [+0.3, +4.8] | 0 |
-| 10 % reads and pushes refused | Distributed, checks kept, shards also land site claims | 12 | 65.3 | +8.7 [+4.3, +13.3] |  | 12.2 | 108.5 | 65.5 | +0.2 [−1.7, +2.4] | 0 |
-| 10 % reads and pushes refused | Single, 4 planners, groups up to 12 | 12 | 51.8 | −4.9 [−12.9, +2.5] | −13.6 [−22.5, −4.5] | 2.6 | 15.0 | 52.1 | +0.4 [−6.5, +7.4] | 0 |
-| 10 % reads and pushes refused | Single, 4 planners, groups up to 32 | 12 | 55.1 | −1.6 [−12.5, +9.0] | −10.2 [−19.8, −0.8] | 3.0 | 17.2 | 56.2 | +1.1 [−8.9, +10.8] | 0 |
-| 10 % reads and pushes refused | Proposed: as above, a touched batch leaves the group | 12 | 67.6 | +10.9 [+4.9, +16.2] | +2.2 [−2.5, +6.6] | 2.8 | 17.2 | 66.4 | −1.2 [−4.3, +2.2] | 0 |
-| 1,800 s outage, 10 % lost answers | Distributed, as today | 12 | 60.1 |  |  | 12.7 | 137.4 | 61.1 | +1.0 [−2.6, +4.2] | 0 |
-| 1,800 s outage, 10 % lost answers | Distributed, checks kept, shards also land site claims | 12 | 65.7 | +5.6 [+2.4, +8.7] |  | 11.2 | 120.0 | 66.4 | +0.7 [−1.0, +2.5] | 0 |
-| 1,800 s outage, 10 % lost answers | Single, 4 planners, groups up to 12 | 12 | 52.5 | −7.6 [−15.1, −0.3] | −13.2 [−20.0, −6.2] | 2.1 | 13.3 | 52.2 | −0.3 [−6.7, +6.4] | 0 |
-| 1,800 s outage, 10 % lost answers | Single, 4 planners, groups up to 32 | 12 | 51.5 | −8.6 [−15.7, −0.2] | −14.2 [−20.1, −7.3] | 2.7 | 16.8 | 54.6 | +3.1 [−4.3, +9.6] | 0 |
-| 1,800 s outage, 10 % lost answers | Proposed: as above, a touched batch leaves the group | 12 | 64.2 | +4.1 [−3.2, +12.1] | −1.5 [−8.4, +5.0] | 2.5 | 18.0 | 68.2 | +4.0 [−0.7, +9.5] | 0 |
-| 300 s everything refused | Distributed, as today | 12 | 61.4 |  |  | 12.9 | 138.3 | 60.3 | −1.1 [−4.5, +1.8] | 0 |
-| 300 s everything refused | Distributed, checks kept, shards also land site claims | 12 | 66.0 | +4.6 [+0.6, +8.3] |  | 11.5 | 122.9 | 66.8 | +0.8 [−1.3, +3.4] | 0 |
-| 300 s everything refused | Single, 4 planners, groups up to 12 | 12 | 57.3 | −4.1 [−11.2, +3.2] | −8.7 [−17.0, −0.8] | 2.1 | 15.6 | 56.0 | −1.3 [−10.1, +7.1] | 0 |
-| 300 s everything refused | Single, 4 planners, groups up to 32 | 12 | 49.7 | −11.8 [−20.3, −3.0] | −16.3 [−26.0, −7.2] | 3.1 | 17.9 | 59.5 | +9.8 [+2.6, +18.0] | 0 |
-| 300 s everything refused | Proposed: as above, a touched batch leaves the group | 12 | 70.2 | +8.8 [+2.4, +15.3] | +4.2 [−1.8, +10.1] | 2.5 | 18.7 | 69.0 | −1.2 [−5.3, +3.4] | 0 |
+| Scenario | Architecture | Pairs | Batches landed in 4 h | Against today [95 %] | Against shards landing site claims [95 %] | Reads per batch, without site lanes | Lost races | Model, mean of 40 runs on the same input | Model minus Git [95 %] | Reads: Git, model minus Git [95 %] | Safety violations |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 22 batches/h | Distributed, as today | 12 | 61.0 |  |  | 12.4 | 138.9 | 61.0 | +0.0 [−2.9, +3.2] | 758, +61.3 [+24.9, +89.2] | 0 |
+| 22 batches/h | Distributed, checks kept, shards also land site claims | 12 | 65.5 | +4.5 [+0.8, +8.7] |  | 11.3 | 121.5 | 66.8 | +1.3 [−1.3, +4.0] | 738, +101.5 [+62.4, +141.8] | 0 |
+| 22 batches/h | Single, 4 planners, groups up to 12 | 12 | 56.8 | −4.2 [−12.4, +4.3] | −8.8 [−15.8, −0.9] | 2.1 | 15.9 | 56.7 | −0.1 [−7.8, +7.8] | 121, +0.2 [−9.9, +9.7] | 0 |
+| 22 batches/h | Single, 4 planners, groups up to 32 | 12 | 67.3 | +6.3 [+0.3, +12.0] | +1.8 [−3.0, +5.8] | 2.5 | 21.4 | 60.5 | −6.8 [−10.8, −2.8] | 167, −3.9 [−13.2, +5.9] | 0 |
+| 22 batches/h | Proposed: as above, a touched batch leaves the group | 12 | 69.8 | +8.8 [+3.0, +15.2] | +4.2 [−1.5, +9.8] | 2.7 | 20.4 | 68.9 | −0.8 [−5.1, +3.5] | 185, −0.4 [−6.5, +5.7] | 0 |
+| 88 batches/h | Distributed, as today | 12 | 208.4 |  |  | 5.8 | 216.3 | 201.1 | −7.3 [−15.8, +1.7] | 1,208, +106.5 [+54.3, +154.4] | 0 |
+| 88 batches/h | Distributed, checks kept, shards also land site claims | 12 | 244.0 | +35.6 [+21.7, +48.9] |  | 3.9 | 152.3 | 242.2 | −1.8 [−7.6, +3.9] | 960, +218.4 [+188.3, +244.8] | 0 |
+| 88 batches/h | Single, 4 planners, groups up to 12 | 12 | 97.0 | −111.4 [−128.8, −95.0] | −147.0 [−162.5, −130.9] | 1.6 | 16.8 | 99.6 | +2.6 [−10.9, +15.1] | 159, −8.2 [−23.1, +5.8] | 0 |
+| 88 batches/h | Single, 4 planners, groups up to 32 | 12 | 115.2 | −93.2 [−104.7, −81.8] | −128.8 [−142.9, −115.7] | 1.3 | 11.0 | 122.6 | +7.4 [−5.0, +21.0] | 151, +8.4 [−0.5, +17.3] | 0 |
+| 88 batches/h | Proposed: as above, a touched batch leaves the group | 12 | 243.4 | +35.0 [+19.3, +50.3] | −0.6 [−18.8, +16.3] | 0.8 | 21.0 | 243.2 | −0.2 [−14.2, +15.5] | 197, +9.1 [+3.4, +14.9] | 0 |
+| 10 % reads and pushes refused | Distributed, as today | 12 | 56.7 |  |  | 14.9 | 127.9 | 59.1 | +2.5 [+0.3, +4.8] | 844, +10.5 [−41.1, +55.6] | 0 |
+| 10 % reads and pushes refused | Distributed, checks kept, shards also land site claims | 12 | 65.3 | +8.7 [+4.3, +13.3] |  | 12.2 | 108.5 | 65.5 | +0.2 [−1.7, +2.4] | 796, +88.4 [+40.4, +136.6] | 0 |
+| 10 % reads and pushes refused | Single, 4 planners, groups up to 12 | 12 | 51.8 | −4.9 [−12.9, +2.5] | −13.6 [−22.5, −4.5] | 2.6 | 15.0 | 52.1 | +0.4 [−6.5, +7.4] | 133, −5.9 [−12.8, +1.1] | 0 |
+| 10 % reads and pushes refused | Single, 4 planners, groups up to 32 | 12 | 55.1 | −1.6 [−12.5, +9.0] | −10.2 [−19.8, −0.8] | 3.0 | 17.2 | 56.2 | +1.1 [−8.9, +10.8] | 164, +2.8 [−4.6, +10.2] | 0 |
+| 10 % reads and pushes refused | Proposed: as above, a touched batch leaves the group | 12 | 67.6 | +10.9 [+4.9, +16.2] | +2.2 [−2.5, +6.6] | 2.8 | 17.2 | 66.4 | −1.2 [−4.3, +2.2] | 188, +0.8 [−4.6, +6.6] | 0 |
+| 1,800 s outage, 10 % lost answers | Distributed, as today | 12 | 60.1 |  |  | 12.7 | 137.4 | 61.1 | +1.0 [−2.6, +4.2] | 763, +50.5 [+11.2, +85.0] | 0 |
+| 1,800 s outage, 10 % lost answers | Distributed, checks kept, shards also land site claims | 12 | 65.7 | +5.6 [+2.4, +8.7] |  | 11.2 | 120.0 | 66.4 | +0.7 [−1.0, +2.5] | 736, +98.3 [+64.4, +130.6] | 0 |
+| 1,800 s outage, 10 % lost answers | Single, 4 planners, groups up to 12 | 12 | 52.5 | −7.6 [−15.1, −0.3] | −13.2 [−20.0, −6.2] | 2.1 | 13.3 | 52.2 | −0.3 [−6.7, +6.4] | 110, −4.0 [−12.9, +4.8] | 0 |
+| 1,800 s outage, 10 % lost answers | Single, 4 planners, groups up to 32 | 12 | 51.5 | −8.6 [−15.7, −0.2] | −14.2 [−20.1, −7.3] | 2.7 | 16.8 | 54.6 | +3.1 [−4.3, +9.6] | 141, +0.0 [−8.9, +9.0] | 0 |
+| 1,800 s outage, 10 % lost answers | Proposed: as above, a touched batch leaves the group | 12 | 64.2 | +4.1 [−3.2, +12.1] | −1.5 [−8.4, +5.0] | 2.5 | 18.0 | 68.2 | +4.0 [−0.7, +9.5] | 161, −0.7 [−5.4, +4.6] | 0 |
+| 300 s everything refused | Distributed, as today | 12 | 61.4 |  |  | 12.9 | 138.3 | 60.3 | −1.1 [−4.5, +1.8] | 790, +48.9 [+25.8, +74.4] | 0 |
+| 300 s everything refused | Distributed, checks kept, shards also land site claims | 12 | 66.0 | +4.6 [+0.6, +8.3] |  | 11.5 | 122.9 | 66.8 | +0.8 [−1.3, +3.4] | 756, +101.7 [+51.7, +146.7] | 0 |
+| 300 s everything refused | Single, 4 planners, groups up to 12 | 12 | 57.3 | −4.1 [−11.2, +3.2] | −8.7 [−17.0, −0.8] | 2.1 | 15.6 | 56.0 | −1.3 [−10.1, +7.1] | 120, +1.8 [−8.3, +11.0] | 0 |
+| 300 s everything refused | Single, 4 planners, groups up to 32 | 12 | 49.7 | −11.8 [−20.3, −3.0] | −16.3 [−26.0, −7.2] | 3.1 | 17.9 | 59.5 | +9.8 [+2.6, +18.0] | 155, +7.4 [−4.7, +19.7] | 0 |
+| 300 s everything refused | Proposed: as above, a touched batch leaves the group | 12 | 70.2 | +8.8 [+2.4, +15.3] | +4.2 [−1.8, +10.1] | 2.5 | 18.7 | 69.0 | −1.2 [−5.3, +3.4] | 179, +5.4 [−3.0, +12.6] | 0 |
 <!-- end:git -->
 
 @GIT_TEXT
@@ -435,7 +435,7 @@ Simulation, 22 batches per hour. In the distributed rows one shard of 14 is down
 | 7,200 | Proposed: as above, a touched batch leaves the group | 245.8 | 47 | 195 | 67 | 0.0 |
 <!-- end:outage -->
 
-Nothing checked is lost with a single publisher, but everything waits while it is down. After two hours of outage the proposal had caught up by the end of the 12 hours, with waits no longer than today's.
+Nothing checked is lost with a single publisher, but everything waits while it is down. After two hours of outage the proposal had caught up by the end of the 12 hours. Its mean wait was then the same as today's (67 minutes), its P95 longer (195 against 163).
 
 **Recovery tests with real process kills.** 1,800 of 1,800 accepted batches were published exactly once over 300 random runs with 641 kills, 74 of them of checkers. None was lost, doubled or published on an outdated check. Median recovery was 1.1 s, P95 2.6 s, on local disk. The tests first found a real defect: a push that reached main *after* recovery had judged it missing led to a second publication. The publisher now looks for the batch's head in main's history before it plans. Six deliberately broken variants were all caught by the audit.
 
@@ -445,6 +445,8 @@ Nothing checked is lost with a single publisher, but everything waits while it i
 - **Two runs within about nine hours.** Commit lists were incomplete for part of each window.
 - **The model is too fast and its waits are too long** in the replay of both runs. Its error for a single publisher is unknown.
 - **Groups above 12 are an extrapolation.**
+- **A site claim counts as one member of a group.** Real claims can hold up to 200 files, so they may take longer to plan and be touched more often.
+- **How upstream's own publisher forms groups is not known to us.** In the scripts we read, each batch is offered to it as a request of its own.
 - **Touched plans** are counted from "planned again" messages. One message can stand for several pushes, so the rate is probably too high, which hurts large groups.
 - **The proposed variant was designed during this study.**
 - **Single point of failure.** Tests cover process kills, not power loss or a lost disk. A second publisher needs the fencing that the test queue has.
@@ -458,16 +460,16 @@ A separate reviewer without knowledge of the implementation examined code, fairn
 - **First review:** equal number of machines, checks kept as a second baseline, planning time by group size as a main question, touched plans by batch and by every writer, 12-hour runs, the loop's deadline in the replay.
 - **Second review:** the synthetic runs held twice as many site claims as observed. The control in which shards land the site claims was missing. Without it, the whole gain had been credited to the single publisher.
 
-Comparing the model with the Git benchmark found five more errors. One gave the publisher free plans after a failed landing. Another made hanging pushes about 15 s shorter in the model than in the logs. A third added about 6 s to every read in the Git benchmark. All were corrected and everything was run again. @REVIEW3
+Comparing the model with the Git benchmark found five more errors. One gave the publisher free plans after a failed landing. In the Git benchmark, shards started the group wait too late, and so read and pushed too rarely. All were corrected and everything was run again. @REVIEW3
 
 ## Recommendation: a pilot in four steps
 
 1. **Measure for a day, change nothing.** Log the start and end of planning with the group size, and when each site claim is ready and lands. These are the two inputs this study had to reconstruct.
-2. **Decide what the problem is.** If it is waiting, let the shards take the site claims first and keep the checks of groups that lost their races (`BATCH_LAND_KEEP` covers only landings that could not read main). That needs no new machine. Watch the wait of the site claims, which gets longer in the model.
+2. **Decide what the problem is.** If it is waiting, hand *checked* site claims to the shards first, and keep the checks of groups that lost their races (`BATCH_LAND_KEEP` covers only landings that could not read main). That needs new code but no new machine. It is not the same as letting shards take whole claims, which blocked them before. Watch the wait of the site claims, which gets longer in the model.
 3. **If it is load on GitHub, test the publisher in shadow.** It plans and records what it would push, while the lanes go on pushing. Let touched batches leave the group, and limit how many planned groups may wait.
-4. **Then switch for one day** with `.github/publisher-lanes` set to `use` and an expiry. The switch covers all lanes, so there is no partial pilot. Start with groups of up to 12: in the model this already cuts all reads to about an eighth and lands as many batches as today. Allow 32 only if step 1 shows that planning does not get slower.
+4. **Then switch for one day** with `.github/publisher-lanes` set to `use` and an expiry. The switch covers all lanes, so there is no partial pilot. Start with groups of up to 12, if the publisher's group size can be set. In the 12-hour model this already cuts all reads to about an eighth and lands as many batches as today, but site claims wait longer (37 against 28 minutes). Allow 32 only if step 1 shows that planning does not get slower.
 
-**How to judge step 4.** We tried possible rules on 200 simulated days per design, from hour 3 on:
+**How to judge step 4.** We tried possible rules on 200 simulated days per design, from hour 3 on. The proposal is simulated with groups of up to 32:
 
 <!-- table:criteria -->
 | Architecture | Backlog grows two hours in a row | Backlog above 2 h of supply | Backlog above 3 h of supply | Rises by over 2 batches/h for 12 h | Rises by over 3 batches/h for 12 h | Reads per batch | Mean wait of a day, min (± SD) | Site lane wait P50, min (± SD) |
@@ -479,11 +481,11 @@ Comparing the model with the Git benchmark found five more errors. One gave the 
 | Proposed: as above, a touched batch leaves the group | 100 % | 10 % | 0 % | 4 % | 0 % | 2.3 | 50 ± 4 | 30 ± 3 |
 <!-- end:criteria -->
 
-- **Stop** if the backlog exceeds three hours of supply, or rises by more than 3 batches per hour over 12 hours. Both separate a working design from one that falls behind. "The backlog grew for two hours in a row" does not: it happens on nearly every day, today as well.
+- **Stop** if the backlog exceeds three hours of supply, or rises by more than 3 batches per hour over 12 hours. Both rarely stop a working design, but they miss a third to a half of the days on which a design falls behind, so one good day proves little. "The backlog grew for two hours in a row" does not: it happens on nearly every day, today as well.
 - **Stop at once** if a batch lands twice or on an outdated check.
-- **Continue** if reads per landed batch fall by at least half and neither batches nor site claims wait longer than on comparable days before. Fewer reads alone are not enough: the variants that fall behind save them too.
+- **Continue** if reads per landed batch fall by at least half batches wait no longer than on comparable days before, and site claims at most 15 minutes longer. That margin is our choice. Fewer reads alone are not enough: the variants that fall behind save them too.
 
-**Do not start** with a publisher that only replaces the shards and leaves the site lanes as they are. In the model it is worse than today.
+**Do not start** with a publisher that only replaces the shards, keeps groups of up to 12 and leaves the site lanes as they are. In the model it is worse than today.
 
 ## Reproduce
 

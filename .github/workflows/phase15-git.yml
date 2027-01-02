@@ -1,9 +1,6 @@
 name: Phase 15 local multi-client Git benchmark
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-e5wtds]
-    paths: [observatory/publisher_bench.py]
 permissions:
   contents: read
 jobs:

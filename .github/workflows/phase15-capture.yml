@@ -11,21 +11,23 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python -m observatory.upstream_once discover /tmp/capture
-      - run: |
+        run: python -m observatory.upstream_once evidence /tmp/capture
+      - if: always()
+        run: |
           cat /tmp/capture/requests.json
           echo '-----BEGIN CAPTURE-----'
-          tar -C /tmp/capture -cz . | base64 -w 1000
+          tar -C /tmp/capture --exclude=./raw -cJ . | base64 -w 1000
           echo '-----END CAPTURE-----'
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: phase15-discover
+          name: phase15-evidence
           path: /tmp/capture/
           retention-days: 30

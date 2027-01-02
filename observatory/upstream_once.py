@@ -4,7 +4,7 @@ Uses the existing upstream-only GET client and audit gate. Stops on the first
 HTTP 403/429 (Client sets its budget to zero) and never retries. Raw responses go
 to a private output folder; only minimized extracts are later committed.
 """
-import base64, json, pathlib, sys
+import base64, gzip, json, pathlib, re, sys, urllib.parse
 from .collector import BASE, Budget, Client
 from .collector_guard import audit
 
@@ -50,8 +50,116 @@ def discover(out):
     (out / 'requests.json').write_text(json.dumps({'calls': c.calls, 'log': log, 'cooldown_until': c.cooldown_until}, indent=1))
 
 
+# Landing-related log templates of the pinned tools/batch_pr.sh and batch_lib.sh.
+KEEP = re.compile(
+    r"group push|push gap|merger's turn|main moved|group of \d|landed in one push|REST|could not be read|"
+    r"refused|lost|next group|planned again|left open|pass ended|claim|site lane|receipt|time limit|"
+    r"BATCH_(SHARDS|GROUP|PUSH|LAND|MERGER|LOOP)|cancel|timed out|no space", re.I)
+SUBJECT = re.compile(r'^\[(batch|site)\] (\d+) (?:files?|receipts?|proofs?)\b')
+
+
+class Paged(Client):
+    """Adds cursor pagination for the activity listing; same budget, scope and refusal rules."""
+
+    def __init__(self, n):
+        super().__init__(n)
+        self.link = ''
+        opener = self.opener
+        outer = self
+
+        class Recording:
+            def open(self, *a, **k):
+                r = opener.open(*a, **k)
+                outer.link = r.headers.get('Link', '') or ''
+                return r
+        self.opener = Recording()
+
+    def cursor(self):
+        m = re.search(r'<([^>]+)>;\s*rel="next"', self.link)
+        return urllib.parse.parse_qs(urllib.parse.urlsplit(m[1]).query).get('after', [None])[0] if m else None
+
+
+def jobs_of(c, rid):
+    rows = c.get(BASE + f'/actions/runs/{rid}/jobs', {'per_page': 100})['jobs']
+    return [{k: j.get(k) for k in ('id', 'name', 'status', 'conclusion', 'started_at', 'completed_at')} for j in rows]
+
+
+def evidence(out):
+    """Landing logs of the reference run and one later loop run, pushes and commit classes: <= 80 requests.
+
+    Holdout rule, fixed before any log was read: the first completed loop run (at least 10 jobs
+    that ran for an hour) created after the reference run.
+    """
+    c = Paged(80)
+    log = []
+    try:
+        wf = attempt(log, 'run', lambda: c.get(BASE + f'/actions/runs/{RUN}'))
+        rows = c.get(BASE + f"/actions/workflows/{wf['workflow_id']}/runs", {'per_page': 100})['workflow_runs']
+        rows = sorted((r for r in rows if r['created_at'] >= '2027-01-01T11:40:00Z'), key=lambda r: r['created_at'])
+        jobs, holdout = {RUN: jobs_of(c, RUN)}, None
+        for r in rows:
+            if r['id'] == RUN or len(jobs) >= 17:
+                continue
+            if r['created_at'] > wf['updated_at'] and holdout:
+                break
+            js = jobs[r['id']] = jobs_of(c, r['id'])
+            ran = [j for j in js if j['started_at'] and j['completed_at'] and j['completed_at'] > j['started_at'][:11] and j['conclusion'] in ('success', 'failure', 'cancelled')]
+            if not holdout and r['created_at'] > wf['created_at'] and r['status'] == 'completed' and len(ran) >= 10:
+                holdout = r['id']
+        (out / 'jobs.json').write_text(json.dumps({'reference': RUN, 'holdout': holdout, 'jobs': jobs,
+            'runs': [{k: r.get(k) for k in ('id', 'event', 'display_title', 'status', 'conclusion', 'created_at', 'updated_at')} for r in rows]}))
+        print('holdout', holdout, 'calls', c.calls, flush=True)
+        # Newest first; stops once older than the reference run.
+        pushes, after = [], None
+        for _ in range(12):
+            q = {'ref': 'refs/heads/main', 'per_page': 100, 'time_period': 'day'}
+            if after:
+                q['after'] = after
+            page = c.get(BASE + '/activity', q)
+            pushes += [[a['timestamp'], a['activity_type'], a['before'], a['after'], (a.get('actor') or {}).get('login', '')] for a in page]
+            after = c.cursor()
+            if not page or not after or page[-1]['timestamp'] < wf['created_at']:
+                break
+        (out / 'activity.json').write_text(json.dumps(pushes))
+        print('pushes', len(pushes), 'calls', c.calls, flush=True)
+        for rid in (RUN, holdout):
+            for j in jobs.get(rid) or []:
+                if not j['started_at'] or j['conclusion'] == 'skipped':
+                    continue
+                raw = attempt(log, f"log {rid} {j['name']}", lambda: c.get(BASE + f"/actions/jobs/{j['id']}/logs", binary=True, limit=64 * 1024 * 1024))
+                if raw is None:
+                    continue
+                (out / 'raw').mkdir(exist_ok=True)
+                with gzip.open(out / 'raw' / f"{rid}-{j['id']}.log.gz", 'wb') as f:
+                    f.write(raw)
+                lines = raw.decode('utf-8-sig', 'replace').splitlines()
+                (out / f"lines-{rid}-{j['id']}.txt").write_text('\n'.join(l[:320] for l in lines if KEEP.search(l)))
+        # Commit classes around both runs, newest first, with whatever budget is left.
+        for rid in (RUN, holdout):
+            js = [j for j in jobs.get(rid) or [] if j['started_at'] and j['completed_at']]
+            if not js:
+                continue
+            since, until, rowsc = min(j['started_at'] for j in js), max(j['completed_at'] for j in js), []
+            for page in range(1, 13):
+                if c.remaining < 2:
+                    break
+                got = c.get(BASE + '/commits', {'sha': 'main', 'since': since, 'until': until, 'per_page': 100, 'page': page})
+                for g in got:
+                    subject = g['commit']['message'].split('\n')[0]
+                    m = SUBJECT.match(subject)
+                    kind = m[1] if m else 'numbered' if re.search(r'\(#\d+\)$', subject) else 'other'
+                    rowsc.append([g['sha'], g['commit']['committer']['date'], [p['sha'] for p in g['parents']], kind, int(m[2]) if m else None])
+                if len(got) < 100:
+                    break
+            (out / f'commits-{rid}.json').write_text(json.dumps({'since': since, 'until': until, 'rows': rowsc}))
+    except Budget as e:
+        log.append(['budget', str(e)])
+    finally:
+        (out / 'requests.json').write_text(json.dumps({'calls': c.calls, 'log': log, 'cooldown_until': c.cooldown_until}, indent=1))
+
+
 if __name__ == '__main__':
     sys.addaudithook(audit)
     folder = pathlib.Path(sys.argv[2])
     folder.mkdir(parents=True, exist_ok=True)
-    {'discover': discover}[sys.argv[1]](folder)
+    {'discover': discover, 'evidence': evidence}[sys.argv[1]](folder)

@@ -65,7 +65,8 @@ class Times:
     read: tuple  # a successful read of main
     push: tuple  # last read of main answered -> GitHub's answer to a push that got through
     notice: tuple  # the same, for a push refused because main had moved before it was sent
-    plan_base: tuple  # first read and plan of a group, silent refused reads included
+    plan_base: tuple  # first plan of a group, silent refused reads included
+    replan: tuple  # the plan made again after main touched what it read
     plan_member: float = 0.0  # per member; no dependence on size was visible in the logs
     probe: float = 2.0
     handoff: float = 2.0  # one checked batch stored with the publisher
@@ -145,7 +146,7 @@ class Driver:
                 tip_made = self.clock.now
                 value = View(n, main.newest(LANE, n), main.newest(MERGER, n), touched, on_main)
             elif op[0] == "plan":
-                yield rng.choice(times.plan_base) + times.plan_member * len(members)
+                yield rng.choice(times.replan if op[2] else times.plan_base) + times.plan_member * len(members)
             elif op[0] == "push":
                 start = self.clock.now
                 if inside(world.hangs, start) or rng.random() < world.write_hang:

@@ -68,7 +68,29 @@
    29.5,
    30.6,
    30.7,
-   33.6
+   33.6,
+   88.6,
+   89.0,
+   93.4,
+   94.0,
+   104.3,
+   111.8,
+   112.7,
+   112.7,
+   114.3,
+   114.3,
+   129.7,
+   139.3,
+   144.8,
+   185.8,
+   1038.6,
+   1052.5,
+   1090.7,
+   1247.9,
+   1294.3,
+   1358.7,
+   1471.5,
+   1491.5
   ],
   "push": [
    9.3,
@@ -154,36 +176,6 @@
    116.1,
    123.1,
    144.8
-  ],
-  "plan": [
-   21,
-   37,
-   163,
-   169,
-   179,
-   195,
-   245,
-   259,
-   299,
-   329,
-   344,
-   368,
-   368,
-   425,
-   477,
-   603,
-   836,
-   860,
-   1029,
-   1469,
-   1546,
-   1566,
-   1862,
-   2236,
-   2399,
-   2933,
-   2945,
-   3159
   ],
   "work": [
    43,
@@ -279,6 +271,127 @@
   ]
  },
  "reconstructed": {
+  "plan_bounds": [
+   [
+    26,
+    80
+   ],
+   [
+    46,
+    497
+   ],
+   [
+    95,
+    222
+   ],
+   [
+    111,
+    266
+   ],
+   [
+    122,
+    213
+   ],
+   [
+    161,
+    612
+   ],
+   [
+    180,
+    334
+   ],
+   [
+    220,
+    271
+   ],
+   [
+    236,
+    245
+   ],
+   [
+    268,
+    395
+   ],
+   [
+    287,
+    405
+   ],
+   [
+    299,
+    367
+   ],
+   [
+    400,
+    503
+   ],
+   [
+    429,
+    509
+   ],
+   [
+    1402,
+    1479
+   ],
+   [
+    1564,
+    1771
+   ],
+   [
+    2255,
+    2410
+   ],
+   [
+    2437,
+    2625
+   ],
+   [
+    2627,
+    3068
+   ],
+   [
+    2831,
+    2889
+   ]
+  ],
+  "plan": [
+   53,
+   272,
+   158,
+   188,
+   168,
+   386,
+   257,
+   246,
+   240,
+   332,
+   346,
+   333,
+   452,
+   469,
+   1440,
+   1668,
+   2332,
+   2531,
+   2848,
+   2860
+  ],
+  "replan": [
+   1.0,
+   1.8,
+   3.0,
+   5.0,
+   9.3,
+   19.8,
+   25.1,
+   31.5,
+   38.3,
+   82.2,
+   119.9,
+   192.6,
+   198.8,
+   350.0,
+   1298.8
+  ],
   "hang_periods": [
    [
     2252,
@@ -321,8 +434,10 @@
    "probe_s: one ls-remote; its duration is not logged",
    "handoff_s: storing one checked batch centrally; measured locally, network part unknown",
    "lane_lag_s: median of 24 outside [site] pushes, commit time to push time",
-   "read_refusal: refused reads are silent in the logs; their waits are inside `plan`",
-   "plan: last check event to first landing message; whether a central publisher would see the same is unknown",
+   "read: lost race to the next main_moved, all values. About 100-200 s: one refused read with its pause; over 1,000 s: a Git read that never answered",
+   "read_refusal: refused reads are silent in the logs; they are inside `read` and `plan`, so the rate added in experiments comes on top",
+   "plan: midpoint of plan_bounds; the second read is inside; whether a central publisher would see the same is unknown",
+   "replan: touching main_moved to the next message, less the usual read; an upper bound, since it may contain the next push",
    "push: read answered to push answered, landed or cannot-lock. notice: the same for fetch-first refusals"
   ]
  }

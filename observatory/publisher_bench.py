@@ -268,7 +268,7 @@ class Machine:
                 began = time.time()
                 tip = self.chain(members, base)
                 self.raw["chain"].append(time.time() - began)
-                self.sleep_until(began + (rng.choice(times["plan_base"]) + times["plan_member"] * len(members)) / scale)
+                self.sleep_until(began + (rng.choice(times["replan" if op[2] else "plan_base"]) + times["plan_member"] * len(members)) / scale)
             elif op[0] == "push":
                 window = min(rng.choice(times["push"]), rules.push_cut) / scale
                 notice = min(rng.choice(times["notice"]) / scale, window)

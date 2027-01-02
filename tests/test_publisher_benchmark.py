@@ -11,7 +11,7 @@ from observatory.landing_sim import LANE, Plan, Times, View, World, simulate
 from observatory.publisher_cases import ARMS, bench_spec
 from observatory.publisher_bench import bench
 
-FAST = Times(read=(5,), push=(20,), notice=(8,), plan_base=(60,))
+FAST = Times(read=(5,), push=(20,), notice=(8,), plan_base=(60,), replan=(10,))
 
 
 def arrivals(n, machines=3, gap=60):

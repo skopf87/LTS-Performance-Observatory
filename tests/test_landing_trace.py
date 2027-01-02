@@ -14,7 +14,7 @@ def line(msg, sec=0, clock=True):
 CASES = [
     ('#7: main abc1234def56 and the head read over REST', {'type': 'check_start', 'pr': 7}),
     ("#7 checked: it lands with the loop's next group", {'type': 'checked', 'pr': 7}),
-    ('main moved since the plan (%s..%s, nothing the plan read): the chain made again on it' % (B, B), {'type': 'main_moved', 'touching': False}),
+    ('main moved since the plan (%s..%s, nothing the plan read): the chain made again on it' % (B, B), {'type': 'main_moved', 'touching': False, 'base': B}),
     ('main moved since the plan, touching what it read: planned again', {'type': 'main_moved', 'touching': True}),
     ("main moved since the plan (31 paths, none of this landing's): the plan is kept", {'type': 'site_main_moved', 'touching': False}),
     ("the merger's turn: the group (planned) waits for its next", {'type': 'yield', 'kind': 'waits'}),

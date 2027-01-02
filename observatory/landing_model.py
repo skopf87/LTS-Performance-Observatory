@@ -19,6 +19,7 @@ from .landing_sim import LANE, MERGER, Plan, Times, World, poisson
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "benchmarks/publisher/calibration"
 REFERENCE, HOLDOUT = 53157679363, 53168461729
+GMR_FETCH_SECONDS = 300  # upstream's default cut
 RACES = ("fetch_first", "cannot_lock_ref")
 LANDING = {"main_moved", "planned_again", "yield", "gap", "refused", "rest_read", "group_result"}
 
@@ -54,29 +55,49 @@ def hang_periods(shards, rows, least=300):
     return [(x, y) for x, y in zip(ok, ok[1:]) if y - x >= least and any(x <= h < y for h in hung)]
 
 
+def first_plans(shards, rows):
+    """(at least, at most) seconds from the main a group was first planned on to the message that
+    its chain was made again. The plan began while that commit was main's tip: after its push
+    and before the next one. Time since the last check is no measure: another check ran in it."""
+    rows = sorted(rows, key=lambda r: r["t"])
+    at = {r["after"][:10]: i for i, r in enumerate(rows)}
+    out = []
+    for es in shards.values():
+        fresh = False
+        for e in es:
+            if e["type"] == "checked":
+                fresh = True
+            elif e["type"] in LANDING:
+                i = at.get(e.get("base"))
+                if fresh and i is not None and i + 1 < len(rows):
+                    out.append([round(e["t"] - rows[i + 1]["t"]), round(e["t"] - rows[i]["t"])])
+                fresh = False
+    return sorted(out)
+
+
 def derive(run=REFERENCE):
     shards, rows = load(run), pushes()
     a, b = window(shards)
-    reread, took, notice, plan, work = [], [], [], [], []
+    reread, took, notice, replan, work = [], [], [], [], []
     moved = replanned = 0
     for es in shards.values():
         for x, y in zip(es, es[1:]):
             d = y["t"] - x["t"]
-            if x["type"] == "refused" and x["class"] in RACES and y["type"] == "main_moved" and d <= 60:
+            if x["type"] == "refused" and x["class"] in RACES and y["type"] == "main_moved":
                 reread.append(round(max(1.0, d - 4), 1))  # less the 1-3 s pause and the look at main
             if x["type"] == "main_moved" and d <= 145:
                 if (y["type"] == "group_result" and y["merged"]) or (y["type"] == "refused" and y["class"] == "cannot_lock_ref"):
                     took.append(round(d, 1))
                 if y["type"] == "refused" and y["class"] == "fetch_first":
                     notice.append(round(d, 1))
+            if x["type"] == "main_moved" and x["touching"]:
+                replan.append(d)
             moved += x["type"] == "main_moved"
             replanned += x["type"] == "main_moved" and bool(x.get("touching"))
         landing, previous, since, spent, began = False, None, None, 0.0, None
         for e in es:
             if e["type"] in LANDING and not landing:
                 landing, began = True, previous["t"] if previous else e["t"]
-                if previous:
-                    plan.append(round(e["t"] - previous["t"]))
             if e["type"] == "group_result":
                 landing = False
                 spent += e["t"] - began
@@ -116,12 +137,16 @@ def derive(run=REFERENCE):
                 begun[e["pr"]] = e["t"]
             if e["type"] == "checked" and e["pr"] in begun:
                 durations.append(e["t"] - begun[e["pr"]])
+    plans = first_plans(shards, rows)
+    usual = statistics.median(reread)
     return dict(
         run=run, window=[a, b],
         observed_resampled=dict(
-            read=sorted(reread), push=sorted(took), notice=sorted(notice), plan=sorted(plan), work=sorted(work),
+            read=sorted(reread), push=sorted(took), notice=sorted(notice), work=sorted(work),
         ),
         reconstructed=dict(
+            plan_bounds=plans, plan=[round((x + y) / 2) for x, y in plans],
+            replan=sorted(round(max(1.0, d - usual), 1) for d in replan),
             hang_periods=[[round(x - a), round(y - a)] for x, y in periods], hang_share_outside=round(hang_p, 4),
             touch_share=round(replanned / moved, 4), outside_lane_share=round(known.count("site") / len(known), 4),
             write_refusal=round(sum(e["class"] in ("http_429", "http_5xx") for e in refused) / (len(refused) + len(landed)), 4),
@@ -134,17 +159,23 @@ def derive(run=REFERENCE):
                 "probe_s: one ls-remote; its duration is not logged",
                 "handoff_s: storing one checked batch centrally; measured locally, network part unknown",
                 "lane_lag_s: median of 24 outside [site] pushes, commit time to push time",
-                "read_refusal: refused reads are silent in the logs; their waits are inside `plan`",
-                "plan: last check event to first landing message; whether a central publisher would see the same is unknown",
+                "read: lost race to the next main_moved, all values. About 100-200 s: one refused read with its pause; over 1,000 s: a Git read that never answered",
+                "read_refusal: refused reads are silent in the logs; they are inside `read` and `plan`, so the rate added in experiments comes on top",
+                "plan: midpoint of plan_bounds; the second read is inside; whether a central publisher would see the same is unknown",
+                "replan: touching main_moved to the next message, less the usual read; an upper bound, since it may contain the next push",
                 "push: read answered to push answered, landed or cannot-lock. notice: the same for fetch-first refusals",
             ],
         ),
     )
 
 
-def times(model, **change):
-    o, a = model["observed_resampled"], model["assumed"]
-    base = dict(read=tuple(o["read"]), push=tuple(o["push"]), notice=tuple(o["notice"]), plan_base=tuple(o["plan"]), probe=a["probe_s"], handoff=a["handoff_s"], lane_lag=a["lane_lag_s"])
+def times(model, reads="rest", **change):
+    """reads="git": as in the reference run. "rest": upstream's .github/lanes-main-rest is on, as in
+    the holdout run and since: a read by Git is cut after 300 s and main is then read through REST."""
+    o, r, a = model["observed_resampled"], model["reconstructed"], model["assumed"]
+    usual = statistics.median(o["read"])
+    read = tuple(min(x, GMR_FETCH_SECONDS + usual) for x in o["read"]) if reads == "rest" else tuple(o["read"])
+    base = dict(read=read, push=tuple(o["push"]), notice=tuple(o["notice"]), plan_base=tuple(r["plan"]), replan=tuple(r["replan"]), probe=a["probe_s"], handoff=a["handoff_s"], lane_lag=a["lane_lag_s"])
     return Times(**{**base, **change})
 
 

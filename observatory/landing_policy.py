@@ -76,7 +76,7 @@ def landing(members, rules, rng, tally, clock, planned=False):
       ("read",)        -> None when refused, else a view with .tip, .lane_at (newest
                           batch/site commit time), .merger_at, .touched (the plan must be remade) and
                           .landed (an earlier push of this landing is in main's history)
-      ("plan", members)
+      ("plan", members, again)  again: made before, on an older main
       ("push", view)   -> "ok" | "race_internal" | "race_external" | "hang" | "refused" | "lost"
       ("probe",)       -> True when our tip is on main
     """
@@ -117,7 +117,7 @@ def landing(members, rules, rng, tally, clock, planned=False):
                 break
             tally.plans += 1
             started = clock()
-            yield ("plan", members)
+            yield ("plan", members, plans > 1)
             tally.plan_time += clock() - started
             planned = True
             if plans == 1:

@@ -58,7 +58,8 @@ def ev(type, **kw):
 RULES = [(re.compile(p), f) for p, f in [
     (r'^#(\d+): main ' + H + r' and the head read over REST', lambda m: {'type': 'check_start', 'pr': int(m[1])}),
     (r'^#(\d+) checked: it lands with', lambda m: {'type': 'checked', 'pr': int(m[1])}),
-    (r'^main moved since the plan \(' + H + r'\.\.' + H + r', nothing the plan read\)', ev('main_moved', touching=False)),
+    (r'^main moved since the plan \((' + H + r')\.\.' + H + r', nothing the plan read\)',
+     lambda m: {'type': 'main_moved', 'touching': False, 'base': m[1][:10]}),
     (r'^main moved since the plan, touching what it read', ev('main_moved', touching=True)),
     (r'^main moved since the plan \(\d+ paths, none of this landing\'s\): the plan is kept', ev('site_main_moved', touching=False)),
     (r'^main moved since the plan \(\d+ paths, none of this landing\'s\): the landing made on', ev('site_main_moved', touching=False)),

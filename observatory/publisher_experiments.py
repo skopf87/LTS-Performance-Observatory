@@ -61,6 +61,7 @@ def cases():
     for s in (15, 60):
         c[f"plan_per_member_{s}"] = (dict(rate=22), dict(plan_member=s), {}, MAIN)
     c["no_hangs"] = (dict(rate=22, hangs=None, write_hang=0.0), {}, {}, MAIN)
+    c["stuck_reads"] = (dict(rate=22), dict(reads="git"), {}, MAIN)
     c["lanes_fixed"] = (dict(rate=22, lanes="fixed"), {}, {}, MAIN)
     c["no_outside"] = (dict(rate=22, outside_gap=None), {}, {}, MAIN)
     c["handoff_30"] = (dict(rate=None), dict(handoff=30), {}, MAIN)
@@ -74,7 +75,7 @@ def service(m, change):
     t = times(m, **change)
     if limit:
         t = replace(t, push=tuple(x for x in t.push if x <= limit), notice=tuple(x for x in t.notice if x <= limit))
-    return replace(t, plan_base=tuple(x * scale for x in t.plan_base))
+    return replace(t, plan_base=tuple(x * scale for x in t.plan_base), replan=tuple(x * scale for x in t.replan))
 
 
 def one(job):
@@ -82,7 +83,7 @@ def one(job):
     m = model()
     if name.startswith("replay_"):
         plan, world = replay(int(name[7:]), seed, m)
-        t, change = times(m), {}
+        t, change = times(m, reads="git" if name == f"replay_{REFERENCE}" else "rest"), {}
     else:
         options, service_change, change, _ = cases()[name]
         plan, world = synthetic(seed, m, **options)

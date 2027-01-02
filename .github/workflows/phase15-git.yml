@@ -1,0 +1,28 @@
+name: Phase 15 local multi-client Git benchmark
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, claude/project-thread-e5wtds]
+    paths:
+      - observatory/landing_policy.py
+      - observatory/publisher_bench.py
+      - .github/workflows/phase15-git.yml
+permissions:
+  contents: read
+jobs:
+  git:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        case: [reference, rate_88, machines_4, refusals, outage, blackout]
+        seeds: ["2000 2001 2002 2003", "2004 2005 2006 2007", "2008 2009 2010 2011"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Real Git processes on isolated loopback
+        run: |
+          sudo unshare --net -- sh -c 'ip link set lo up; u=$1; g=$2; shift 2; exec setpriv --reuid="$u" --regid="$g" --init-groups -- python -m observatory.publisher_campaign run "$@"' sh "$(id -u)" "$(id -g)" ${{ matrix.case }} ${{ matrix.seeds }}

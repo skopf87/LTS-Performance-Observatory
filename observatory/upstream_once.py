@@ -158,8 +158,23 @@ def evidence(out):
         (out / 'requests.json').write_text(json.dumps({'calls': c.calls, 'log': log, 'cooldown_until': c.cooldown_until}, indent=1))
 
 
+def statement(out):
+    """The maintainer's own words on withdrawn PR 432784, to read his rates as he defined them: 3 requests."""
+    c = Client(3)
+    log, got = [], {}
+    try:
+        for name, path in (('pull', '/pulls/432784'), ('comments', '/issues/432784/comments'), ('reviews', '/pulls/432784/reviews')):
+            r = attempt(log, name, lambda: c.get(BASE + path, None if name == 'pull' else {'per_page': 100}))
+            rows = [r] if name == 'pull' else r or []
+            got[name] = [{'at': x.get('created_at') or x.get('submitted_at'), 'role': x.get('author_association'), 'url': x.get('html_url'), 'body': x.get('body')} for x in rows if x]
+    except Budget:
+        pass
+    (out / 'statement.json').write_text(json.dumps(got))
+    (out / 'requests.json').write_text(json.dumps({'calls': c.calls, 'log': log, 'cooldown_until': c.cooldown_until}, indent=1))
+
+
 if __name__ == '__main__':
     sys.addaudithook(audit)
     folder = pathlib.Path(sys.argv[2])
     folder.mkdir(parents=True, exist_ok=True)
-    {'discover': discover, 'evidence': evidence}[sys.argv[1]](folder)
+    {'discover': discover, 'evidence': evidence, 'statement': statement}[sys.argv[1]](folder)

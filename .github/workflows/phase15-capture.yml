@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python -m observatory.upstream_once evidence /tmp/capture
+        run: python -m observatory.upstream_once statement /tmp/capture
       - if: always()
         run: |
           cat /tmp/capture/requests.json
@@ -28,6 +28,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: phase15-evidence
+          name: phase15-statement
           path: /tmp/capture/
           retention-days: 30

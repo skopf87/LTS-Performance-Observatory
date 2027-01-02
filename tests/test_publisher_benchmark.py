@@ -119,7 +119,7 @@ class RealGit(unittest.TestCase):
         return bench_spec(plan, World(external, touch=0.1, lanes=((200.0, 700.0),), **world), FAST, arm, 1, 100, 20)
 
     def test_both_architectures_publish_each_batch_once(self):
-        for arm, world in (("distributed", dict(outage=(250, 500))), ("single", dict(outage=(500, 700), lost_answer=0.3)), ("single_serial", dict(write_refusal=0.2, read_refusal=0.2))):
+        for arm, world in (("distributed", dict(outage=(250, 500))), ("single", dict(outage=(500, 700), lost_answer=0.3)), ("single_split", dict(write_refusal=0.2, read_refusal=0.2)), ("distributed_split", {})):
             with self.subTest(arm=arm):
                 r = bench(*self.spec(arm, **world))
                 self.assertEqual([r[k] for k in publisher_campaign.SAFETY], [0, 0, 0, 0])

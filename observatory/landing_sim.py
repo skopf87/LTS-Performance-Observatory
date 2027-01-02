@@ -104,7 +104,7 @@ class Main:
         self.pushes.append((self.clock.now, kind, made, writer, name))
 
     def touched(self, members, seen, upto):
-        return any(touches(p[4], b, self.touch) for p in self.pushes[seen:upto] for b in members)
+        return [b for b in members if any(touches(p[4], b, self.touch) for p in self.pushes[seen:upto])]
 
     def newest(self, kind, upto):
         for i in range(upto - 1, max(-1, upto - 200), -1):
@@ -152,7 +152,7 @@ class Driver:
                     value = "over"  # over 60 s means that a refusal is inside
                     continue
                 yield took
-                touched = seen is not None and main.touched(members, seen, n)
+                touched = main.touched(members, seen, n) if seen is not None else []
                 seen = n
                 tip_made = self.clock.now
                 value = View(n, main.newest(LANE, n), main.newest(MERGER, n), touched, on_main)
@@ -277,7 +277,11 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
                     yield back_at - clock.now
                     continue
                 members = [group.popleft() for _ in range(min(len(group), rules.group_max))]
+                whole = list(members)
                 ok = yield from land(m, members)
+                if ok == "crashed":
+                    members = whole
+                group.extendleft(b for b in reversed(whole) if b not in members)
                 if ok is True:
                     continue
                 if rules.keep and ok is False:
@@ -334,9 +338,12 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
                     since = clock.now if since is None else since
                 if group and (len(group) >= rules.group_max or clock.now - since >= rules.group_wait):
                     members, group, since = group, [], None
+                    whole = list(members)
                     ok = yield from land(m, members)
+                    group = [b for b in whole if b not in members]
+                    since = clock.now if group else None
                     if ok is False and rules.keep:
-                        group, since = members, clock.now
+                        group, since = whole, clock.now
                     elif ok is not True:
                         forget(members, again)
             if group:  # land_group last: a group given up now is checked again by a later run
@@ -416,9 +423,12 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
                     if down():
                         queue.extendleft(reversed(members))
                         continue
-                start = clock.now
+                start, whole = clock.now, list(members)
                 ok = yield from driver.run(members, rules, tally, landed, crash_at, version)
                 tally.busy += clock.now - start
+                if len(members) < len(whole):
+                    queue.extendleft(b for b in reversed(whole) if b not in members)
+                    bell.fire()
                 if ok is not True:  # persistent: nothing is checked again
                     if planners and ok is False:
                         ready.appendleft((members, len(main.pushes)))

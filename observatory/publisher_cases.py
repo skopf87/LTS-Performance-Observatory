@@ -11,10 +11,12 @@ UPSTREAM = Rules()
 ARMS = {
     "distributed": ("distributed", dict(rules=UPSTREAM)),
     "distributed_keep": ("distributed", dict(rules=replace(UPSTREAM, keep=True))),
+    "distributed_split": ("distributed", dict(rules=replace(UPSTREAM, keep=True, split=True))),
     "single_serial": ("single", dict(rules=UPSTREAM)),
     # Upstream's own group limits, planning beside the landing: no group larger than ever observed.
     "single_cap12": ("single", dict(rules=UPSTREAM, planners=4)),
     "single": ("single", dict(rules=replace(UPSTREAM, group_max=32, group_wait=300), planners=4)),
+    "single_split": ("single", dict(rules=replace(UPSTREAM, group_max=32, group_wait=300, split=True), planners=4)),
     "single_all": ("single", dict(rules=replace(UPSTREAM, group_max=32, group_wait=300), planners=4, absorb=True)),
 }
 

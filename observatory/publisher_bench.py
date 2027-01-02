@@ -205,6 +205,11 @@ class Machine:
         git(self.clone, "fast-import", "--quiet", "--force", "--date-format=raw", body="".join(feed).encode())
         return git(self.clone, "rev-parse", "refs/lab/chain")
 
+    def renew(self, batch, base):
+        """A plan holds for the main it is made on, whatever changed since the check."""
+        if batch in self.deps and (dep := self.dep_of(base, batch)) != self.deps[batch]:
+            self.recheck(batch, dep)
+
     def recheck(self, batch, dep):
         """The synthetic checker again, on the dependency now on main. Its time is in `replan`."""
         value = git(self.clone, "cat-file", "blob", dep)
@@ -249,14 +254,13 @@ class Machine:
                         lane = at
                     if kind == "[merge]" and merger is None:
                         merger = at
-                touched = False
+                touched = []
                 if base is not None and (live != base or tip is None):
                     t = time.time()
-                    for b in members:
-                        if b in self.deps and self.dep_of(live, b) != self.deps[b]:
-                            touched = True
-                    if not touched:
-                        tip = self.chain(members, live)  # group_rebase
+                    touched = [b for b in members if b in self.deps and self.dep_of(live, b) != self.deps[b]]
+                    rest = [b for b in members if b not in touched]
+                    if not touched or rules.split and rest:
+                        tip = self.chain(rest, live)  # group_rebase
                     self.raw["chain"].append(time.time() - t)
                 base = live
                 self.sleep_until(began + took)
@@ -264,9 +268,7 @@ class Machine:
                 value = View(live, lane, merger, touched, landed)
             elif op[0] == "plan":
                 for b in members:
-                    dep = self.dep_of(base, b) if b in self.deps else None
-                    if dep and dep != self.deps[b]:
-                        self.recheck(b, dep)
+                    self.renew(b, base)
                 began = time.time()
                 tip = self.chain(members, base)
                 self.raw["chain"].append(time.time() - began)
@@ -369,12 +371,14 @@ def shard_main(cfg, m, out):
             time.sleep(0.01)
             continue
         members, group = [b for _, b in group[: rules.group_max]], group[rules.group_max:]
+        whole = list(members)
         try:
-            ok, tip = me.land(members, rules, lambda base, tip, ms: tips.append((tip, ms)))
+            ok, tip = me.land(members, rules, lambda base, tip, ms: tips.append((tip, list(ms))))
+            group = [(now, b) for b in whole if b not in members] + group
         except Crash:  # unlanded checks were only on this machine; what landed is found on main
             time.sleep(max(0, (outage[1] - me.now()) / cfg["scale"]))
             ok = False
-            members, group = members + [b for _, b in group], []
+            members, group = whole + [b for _, b in group], []
             found = next((ms for old, ms in reversed(tips) if landed(old)), [])
             done += found
             members = [b for b in members if b not in found]
@@ -518,15 +522,18 @@ def publisher_main(cfg, out):
                 time.sleep(0.01)
                 continue
         take(rows)
-        members, ids = [r["pr"] for r in rows], [r["id"] for r in rows]
+        members, ids = [r["pr"] for r in rows], {r["pr"]: r["id"] for r in rows}
         open_attempt = []
 
         def intent(base, tip, ms):
             for a in open_attempt:  # the last one failed and its probe saw another tip
                 store.resolve(epoch, a, False, me.now())
-            open_attempt[:] = [store.begin_attempt(epoch, base, tip, ids, me.now())]
+            open_attempt[:] = [store.begin_attempt(epoch, base, tip, [ids[b] for b in ms], me.now())]
 
-        busy.update(ids)
+        busy.update(ids.values())
+        if based:
+            for b in members:
+                me.renew(b, based)
         try:
             ok, tip = me.land(members, rules, intent, based)
         except Crash:

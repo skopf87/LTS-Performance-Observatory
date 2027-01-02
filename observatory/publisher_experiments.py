@@ -22,6 +22,7 @@ from .publisher_cases import ARMS, same_machines
 
 OUT = DATA.parent / "results"
 MAIN = ("distributed", "distributed_keep", "single_serial", "single_cap12", "single", "single_all")
+SPLIT = ("distributed_split", "single_split")
 METRICS = (
     "arrived", "published", "batches_hour", "groups", "groups_hour", "group_mean", "reads", "reads_per_batch", "reads_per_landing",
     "pushes", "races_internal", "races_external", "hangs", "write_refusals", "read_refusals", "abandoned_groups", "lost_checks",
@@ -37,7 +38,7 @@ def model():
 
 def cases():
     """name -> (world options, time options, rule changes for every arm, arms)."""
-    c = {"reference_rate": (dict(rate=22), {}, {}, MAIN)}
+    c = {"reference_rate": (dict(rate=22), {}, {}, MAIN + SPLIT)}
     c["busy_checkers"] = (dict(rate=None), {}, {}, MAIN)
     for n in (1, 4, 10, 13, 14, 20):
         c[f"machines_{n}"] = (dict(rate=None, machines=n), {}, {}, MAIN if n > 1 else MAIN[:2])

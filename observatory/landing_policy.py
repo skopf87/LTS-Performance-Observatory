@@ -42,6 +42,7 @@ class Rules:
     push_cut: float = 150
     read_budget: float = 1800  # BATCH_LAND_REFUSED_SECONDS (run)
     keep: bool = False  # a group that did not land keeps its checks (not upstream's default)
+    split: bool = False  # only touched members leave a planned group; upstream plans the whole group again
     retry_after: float = 1200  # BATCH_RETRY_MINUTES: a batch left open is taken again
 
 
@@ -74,7 +75,7 @@ def landing(members, rules, rng, tally, clock, planned=False):
     again when main touched what the plan read. `clock()` is the driver's time. Operations and their results:
       ("sleep", seconds)
       ("read",)        -> None when refused, "over" when refused past the job's deadline, else a view with .tip, .lane_at (newest
-                          batch/site commit time), .merger_at, .touched (the plan must be remade) and
+                          batch/site commit time), .merger_at, .touched (members whose plan no longer holds) and
                           .landed (an earlier push of this landing is in main's history)
       ("plan", members, again)  again: made before, on an older main
       ("push", view)   -> "ok" | "race_internal" | "race_external" | "hang" | "refused" | "lost"
@@ -112,7 +113,10 @@ def landing(members, rules, rng, tally, clock, planned=False):
             tally.landed_sizes.append(len(members))
             return True
         if planned and view.touched:
-            planned = False
+            if rules.split and len(view.touched) < len(members):
+                members[:] = [b for b in members if b not in view.touched]  # the caller takes them back
+            else:
+                planned = False
         if not planned:
             plans += 1
             if plans > rules.plans:

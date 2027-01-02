@@ -1,0 +1,3138 @@
+{
+ "schema": 1,
+ "source": "https://github.com/lefttosolve2/open-math-agents/actions/runs/53157679363",
+ "run": 53157679363,
+ "expected_jobs": 14,
+ "jobs": [
+  {
+   "shard": 9,
+   "job": 164629512976,
+   "events": [
+    {
+     "t": 1798821493.359,
+     "type": "checked",
+     "pr": 269706
+    },
+    {
+     "t": 1798821578.523,
+     "type": "checked",
+     "pr": 276258
+    },
+    {
+     "t": 1798821644.077,
+     "type": "checked",
+     "pr": 278325
+    },
+    {
+     "t": 1798821733.136,
+     "type": "checked",
+     "pr": 179720
+    },
+    {
+     "t": 1798822041.901,
+     "type": "checked",
+     "pr": 222620
+    },
+    {
+     "t": 1798822165.562,
+     "type": "checked",
+     "pr": 241977
+    },
+    {
+     "t": 1798822243.395,
+     "type": "checked",
+     "pr": 243927
+    },
+    {
+     "t": 1798822343.054,
+     "type": "checked",
+     "pr": 244733
+    },
+    {
+     "t": 1798822468.645,
+     "type": "checked",
+     "pr": 246852
+    },
+    {
+     "t": 1798822767.578,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798822767.604,
+     "type": "yield"
+    },
+    {
+     "t": 1798824239.71,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824253.789,
+     "type": "refused",
+     "attempt": 3,
+     "reason": "main"
+    },
+    {
+     "t": 1798824402.571,
+     "type": "main_moved",
+     "touching": true
+    },
+    {
+     "t": 1798824455.401,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824470.238,
+     "type": "refused",
+     "attempt": 5,
+     "reason": "main"
+    },
+    {
+     "t": 1798824481.837,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824516.881,
+     "type": "refused",
+     "attempt": 6,
+     "reason": "main"
+    },
+    {
+     "t": 1798824547.249,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824547.306,
+     "type": "gap",
+     "seconds": 33
+    },
+    {
+     "t": 1798824611.729,
+     "type": "refused",
+     "attempt": 7,
+     "reason": "main"
+    },
+    {
+     "t": 1798824637.579,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824666.223,
+     "type": "refused",
+     "attempt": 8,
+     "reason": "main"
+    },
+    {
+     "t": 1798824692.767,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824692.823,
+     "type": "gap",
+     "seconds": 43
+    },
+    {
+     "t": 1798824768.298,
+     "type": "refused",
+     "attempt": 9,
+     "reason": "main"
+    },
+    {
+     "t": 1798824902.003,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824933.534,
+     "type": "refused",
+     "attempt": 11,
+     "reason": "main"
+    },
+    {
+     "t": 1798824963.556,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824963.611,
+     "type": "gap",
+     "seconds": 36
+    },
+    {
+     "t": 1798825038.623,
+     "type": "refused",
+     "attempt": 12,
+     "reason": "main"
+    },
+    {
+     "t": 1798825067.062,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798825067.119,
+     "type": "gap",
+     "seconds": 30
+    },
+    {
+     "t": 1798825123.016,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798825282.942,
+     "type": "refused",
+     "attempt": 13,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825450.499,
+     "type": "refused",
+     "attempt": 14,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825632.123,
+     "type": "refused",
+     "attempt": 15,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825821.043,
+     "type": "refused",
+     "attempt": 16,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825982.387,
+     "type": "refused",
+     "attempt": 17,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798826018.141,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826134.245,
+     "type": "refused",
+     "attempt": 18,
+     "reason": "main"
+    },
+    {
+     "t": 1798826149.625,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826166.855,
+     "type": "refused",
+     "attempt": 19,
+     "reason": "main"
+    },
+    {
+     "t": 1798826177.736,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826238.007,
+     "type": "refused",
+     "attempt": 20,
+     "reason": "main"
+    },
+    {
+     "t": 1798826249.819,
+     "type": "group_result",
+     "size": 9,
+     "reported": 9,
+     "merged": 0
+    },
+    {
+     "t": 1798828552.046,
+     "type": "checked",
+     "pr": 223790
+    },
+    {
+     "t": 1798830951.3,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798830951.325,
+     "type": "yield"
+    },
+    {
+     "t": 1798832552.594,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832566.089,
+     "type": "refused",
+     "attempt": 1,
+     "reason": "main"
+    },
+    {
+     "t": 1798833818.012,
+     "type": "main_moved",
+     "touching": true
+    },
+    {
+     "t": 1798835138.072,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798835168.52,
+     "type": "refused",
+     "attempt": 3,
+     "reason": "main"
+    },
+    {
+     "t": 1798836211.102,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798836248.378,
+     "type": "refused",
+     "attempt": 4,
+     "reason": "main"
+    },
+    {
+     "t": 1798837611.061,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798837613.872,
+     "type": "refused",
+     "attempt": 5,
+     "reason": "main"
+    }
+   ]
+  },
+  {
+   "shard": 6,
+   "job": 164629513057,
+   "events": [
+    {
+     "t": 1798821656.587,
+     "type": "checked",
+     "pr": 271809
+    },
+    {
+     "t": 1798821764.347,
+     "type": "checked",
+     "pr": 273330
+    },
+    {
+     "t": 1798821836.314,
+     "type": "checked",
+     "pr": 280220
+    },
+    {
+     "t": 1798822225.683,
+     "type": "checked",
+     "pr": 204352
+    },
+    {
+     "t": 1798822373.036,
+     "type": "checked",
+     "pr": 224411
+    },
+    {
+     "t": 1798822550.581,
+     "type": "checked",
+     "pr": 225581
+    },
+    {
+     "t": 1798822795.26,
+     "type": "checked",
+     "pr": 226140
+    },
+    {
+     "t": 1798824264.464,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824264.497,
+     "type": "yield"
+    },
+    {
+     "t": 1798825169.48,
+     "type": "main_moved",
+     "touching": true
+    },
+    {
+     "t": 1798825389.573,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798825549.194,
+     "type": "refused",
+     "attempt": 3,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825734.731,
+     "type": "refused",
+     "attempt": 4,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825892.517,
+     "type": "refused",
+     "attempt": 5,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798826065.03,
+     "type": "refused",
+     "attempt": 6,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798826109.613,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826156.509,
+     "type": "refused",
+     "attempt": 7,
+     "reason": "main"
+    },
+    {
+     "t": 1798826176.243,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826232.917,
+     "type": "refused",
+     "attempt": 8,
+     "reason": "main"
+    },
+    {
+     "t": 1798826251.083,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826267.859,
+     "type": "refused",
+     "attempt": 9,
+     "reason": "main"
+    },
+    {
+     "t": 1798826291.43,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826291.504,
+     "type": "gap",
+     "seconds": 32
+    },
+    {
+     "t": 1798826359.176,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826371.285,
+     "type": "refused",
+     "attempt": 10,
+     "reason": "main"
+    },
+    {
+     "t": 1798826489.565,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826489.637,
+     "type": "gap",
+     "seconds": 40
+    },
+    {
+     "t": 1798826558.538,
+     "type": "refused",
+     "attempt": 12,
+     "reason": "main"
+    },
+    {
+     "t": 1798826574.805,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826577.058,
+     "type": "refused",
+     "attempt": 13,
+     "reason": "main"
+    },
+    {
+     "t": 1798826695.364,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826695.437,
+     "type": "gap",
+     "seconds": 12
+    },
+    {
+     "t": 1798826740.827,
+     "type": "refused",
+     "attempt": 15,
+     "reason": "main"
+    },
+    {
+     "t": 1798826857.486,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826857.573,
+     "type": "gap",
+     "seconds": 58
+    },
+    {
+     "t": 1798826946.345,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826972.37,
+     "type": "refused",
+     "attempt": 17,
+     "reason": "main"
+    },
+    {
+     "t": 1798826999.816,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826999.89,
+     "type": "gap",
+     "seconds": 45
+    },
+    {
+     "t": 1798827127.948,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798827128.018,
+     "type": "gap",
+     "seconds": 38
+    },
+    {
+     "t": 1798827183.428,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798827192.329,
+     "type": "refused",
+     "attempt": 19,
+     "reason": "main"
+    },
+    {
+     "t": 1798827206.553,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798827244.309,
+     "type": "refused",
+     "attempt": 20,
+     "reason": "main"
+    },
+    {
+     "t": 1798827256.224,
+     "type": "group_result",
+     "size": 7,
+     "reported": 6,
+     "merged": 0
+    },
+    {
+     "t": 1798827808.484,
+     "type": "checked",
+     "pr": 305726
+    },
+    {
+     "t": 1798828182.475,
+     "type": "checked",
+     "pr": 256261
+    },
+    {
+     "t": 1798828365.799,
+     "type": "checked",
+     "pr": 256677
+    },
+    {
+     "t": 1798828608.714,
+     "type": "checked",
+     "pr": 260512
+    },
+    {
+     "t": 1798829006.773,
+     "type": "checked",
+     "pr": 260707
+    },
+    {
+     "t": 1798830573.021,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798830573.056,
+     "type": "yield"
+    },
+    {
+     "t": 1798830786.148,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798830939.012,
+     "type": "refused",
+     "attempt": 1,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798830999.979,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798831152.199,
+     "type": "refused",
+     "attempt": 2,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798831320.577,
+     "type": "refused",
+     "attempt": 3,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798831455.875,
+     "type": "refused",
+     "attempt": 4,
+     "reason": "main"
+    },
+    {
+     "t": 1798831466.259,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798831620.908,
+     "type": "refused",
+     "attempt": 5,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798832064.097,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832064.169,
+     "type": "gap",
+     "seconds": 11
+    },
+    {
+     "t": 1798832087.743,
+     "type": "refused",
+     "attempt": 9,
+     "reason": "main"
+    },
+    {
+     "t": 1798832095.474,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832095.545,
+     "type": "gap",
+     "seconds": 82
+    },
+    {
+     "t": 1798832184.628,
+     "type": "gap",
+     "seconds": 43
+    },
+    {
+     "t": 1798832243.722,
+     "type": "group_result",
+     "size": 5,
+     "reported": 5,
+     "merged": 1
+    }
+   ]
+  },
+  {
+   "shard": 11,
+   "job": 164629513122,
+   "events": [
+    {
+     "t": 1798825094.941,
+     "type": "checked",
+     "pr": 177044
+    },
+    {
+     "t": 1798825264.243,
+     "type": "yield"
+    },
+    {
+     "t": 1798825550.406,
+     "type": "refused",
+     "attempt": 2,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825725.923,
+     "type": "refused",
+     "attempt": 3,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825903.307,
+     "type": "refused",
+     "attempt": 4,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798826071.039,
+     "type": "refused",
+     "attempt": 5,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798826103.317,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826143.965,
+     "type": "refused",
+     "attempt": 6,
+     "reason": "main"
+    },
+    {
+     "t": 1798826152.156,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826240.048,
+     "type": "refused",
+     "attempt": 7,
+     "reason": "main"
+    },
+    {
+     "t": 1798826243.077,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826255.098,
+     "type": "refused",
+     "attempt": 8,
+     "reason": "main"
+    },
+    {
+     "t": 1798826270.609,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826270.686,
+     "type": "gap",
+     "seconds": 53
+    },
+    {
+     "t": 1798826346.845,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826356.173,
+     "type": "group_result",
+     "size": 1,
+     "reported": 1,
+     "merged": 1
+    },
+    {
+     "t": 1798827274.336,
+     "type": "checked",
+     "pr": 260595
+    },
+    {
+     "t": 1798827349.129,
+     "type": "checked",
+     "pr": 265145
+    },
+    {
+     "t": 1798827497.842,
+     "type": "checked",
+     "pr": 276962
+    },
+    {
+     "t": 1798828358.119,
+     "type": "checked",
+     "pr": 277976
+    },
+    {
+     "t": 1798828701.736,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798828701.773,
+     "type": "yield"
+    },
+    {
+     "t": 1798828804.617,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798828846.887,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798829007.971,
+     "type": "refused",
+     "attempt": 2,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798829363.41,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798829486.51,
+     "type": "refused",
+     "attempt": 3,
+     "reason": "main"
+    },
+    {
+     "t": 1798830543.012,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798830694.66,
+     "type": "refused",
+     "attempt": 4,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798832248.293,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832257.261,
+     "type": "refused",
+     "attempt": 7,
+     "reason": "main"
+    },
+    {
+     "t": 1798832291.976,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832295.471,
+     "type": "refused",
+     "attempt": 8,
+     "reason": "main"
+    },
+    {
+     "t": 1798832304.228,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832304.31,
+     "type": "gap",
+     "seconds": 115
+    },
+    {
+     "t": 1798832445.672,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832455.888,
+     "type": "refused",
+     "attempt": 9,
+     "reason": "main"
+    },
+    {
+     "t": 1798832475.478,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832490.171,
+     "type": "refused",
+     "attempt": 10,
+     "reason": "main"
+    },
+    {
+     "t": 1798832520.704,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832520.783,
+     "type": "gap",
+     "seconds": 43
+    },
+    {
+     "t": 1798832570.494,
+     "type": "main_moved",
+     "touching": true
+    },
+    {
+     "t": 1798832611.576,
+     "type": "refused",
+     "attempt": 12,
+     "reason": "main"
+    },
+    {
+     "t": 1798832626.468,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832626.549,
+     "type": "gap",
+     "seconds": 53
+    },
+    {
+     "t": 1798832795.22,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832954.927,
+     "type": "refused",
+     "attempt": 13,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798832981.434,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833142.04,
+     "type": "refused",
+     "attempt": 14,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798834490.975,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798834493.874,
+     "type": "refused",
+     "attempt": 15,
+     "reason": "main"
+    },
+    {
+     "t": 1798834609.67,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798834617.386,
+     "type": "refused",
+     "attempt": 16,
+     "reason": "main"
+    },
+    {
+     "t": 1798834631.708,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798834631.789,
+     "type": "gap",
+     "seconds": 4
+    },
+    {
+     "t": 1798834666.263,
+     "type": "group_result",
+     "size": 4,
+     "reported": 4,
+     "merged": 1
+    }
+   ]
+  },
+  {
+   "shard": 10,
+   "job": 164629513133,
+   "events": [
+    {
+     "t": 1798823032.367,
+     "type": "checked",
+     "pr": 304885
+    },
+    {
+     "t": 1798823165.01,
+     "type": "checked",
+     "pr": 283773
+    },
+    {
+     "t": 1798823384.066,
+     "type": "checked",
+     "pr": 222621
+    },
+    {
+     "t": 1798823612.567,
+     "type": "checked",
+     "pr": 225351
+    },
+    {
+     "t": 1798823740.013,
+     "type": "checked",
+     "pr": 226261
+    },
+    {
+     "t": 1798823801.291,
+     "type": "checked",
+     "pr": 227431
+    },
+    {
+     "t": 1798823960.139,
+     "type": "checked",
+     "pr": 229836
+    },
+    {
+     "t": 1798824437.28,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824437.307,
+     "type": "yield"
+    },
+    {
+     "t": 1798824471.272,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824520.957,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824569.503,
+     "type": "gap",
+     "seconds": 11
+    },
+    {
+     "t": 1798824623.126,
+     "type": "refused",
+     "attempt": 3,
+     "reason": "main"
+    },
+    {
+     "t": 1798824653.61,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824664.373,
+     "type": "refused",
+     "attempt": 4,
+     "reason": "main"
+    },
+    {
+     "t": 1798824696.902,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824696.962,
+     "type": "gap",
+     "seconds": 39
+    },
+    {
+     "t": 1798825024.486,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798825032.61,
+     "type": "refused",
+     "attempt": 7,
+     "reason": "main"
+    },
+    {
+     "t": 1798825061.619,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798825061.679,
+     "type": "gap",
+     "seconds": 36
+    },
+    {
+     "t": 1798825123.727,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798825275.716,
+     "type": "refused",
+     "attempt": 8,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825515.102,
+     "type": "refused",
+     "attempt": 10,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825700.282,
+     "type": "refused",
+     "attempt": 11,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825884.507,
+     "type": "refused",
+     "attempt": 12,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798826042.54,
+     "type": "refused",
+     "attempt": 13,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798826069.816,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826154.758,
+     "type": "refused",
+     "attempt": 14,
+     "reason": "main"
+    },
+    {
+     "t": 1798826166.957,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826233.101,
+     "type": "refused",
+     "attempt": 15,
+     "reason": "main"
+    },
+    {
+     "t": 1798826254.512,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826272.12,
+     "type": "refused",
+     "attempt": 16,
+     "reason": "main"
+    },
+    {
+     "t": 1798826296.857,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826296.916,
+     "type": "gap",
+     "seconds": 27
+    },
+    {
+     "t": 1798826365.728,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826367.946,
+     "type": "refused",
+     "attempt": 17,
+     "reason": "main"
+    },
+    {
+     "t": 1798826387.326,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826403.303,
+     "type": "group_result",
+     "size": 7,
+     "reported": 6,
+     "merged": 1
+    },
+    {
+     "t": 1798827175.558,
+     "type": "checked",
+     "pr": 263649
+    },
+    {
+     "t": 1798827573.651,
+     "type": "checked",
+     "pr": 295213
+    },
+    {
+     "t": 1798827981.509,
+     "type": "checked",
+     "pr": 298424
+    },
+    {
+     "t": 1798828628.148,
+     "type": "checked",
+     "pr": 230720
+    },
+    {
+     "t": 1798828806.758,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798828806.797,
+     "type": "yield"
+    },
+    {
+     "t": 1798828853.34,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798828911.402,
+     "type": "refused",
+     "attempt": 1,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798829089.145,
+     "type": "refused",
+     "attempt": 2,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798830113.726,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798830138.802,
+     "type": "refused",
+     "attempt": 3,
+     "reason": "main"
+    },
+    {
+     "t": 1798831233.464,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798831339.966,
+     "type": "refused",
+     "attempt": 4,
+     "reason": "main"
+    },
+    {
+     "t": 1798831529.805,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798831681.551,
+     "type": "refused",
+     "attempt": 5,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798831707.746,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798831773.588,
+     "type": "refused",
+     "attempt": 6,
+     "reason": "main"
+    },
+    {
+     "t": 1798831871.016,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798831871.077,
+     "type": "gap",
+     "seconds": 65
+    },
+    {
+     "t": 1798831955.689,
+     "type": "group_result",
+     "size": 4,
+     "reported": 4,
+     "merged": 1
+    }
+   ]
+  },
+  {
+   "shard": 3,
+   "job": 164629513154,
+   "events": [
+    {
+     "t": 1798822084.707,
+     "type": "checked",
+     "pr": 423698
+    },
+    {
+     "t": 1798822668.604,
+     "type": "checked",
+     "pr": 336117
+    },
+    {
+     "t": 1798822936.85,
+     "type": "checked",
+     "pr": 222341
+    },
+    {
+     "t": 1798823037.235,
+     "type": "checked",
+     "pr": 240112
+    },
+    {
+     "t": 1798823461.745,
+     "type": "yield"
+    },
+    {
+     "t": 1798823548.549,
+     "type": "main_moved",
+     "touching": true
+    },
+    {
+     "t": 1798823919.864,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824074.071,
+     "type": "refused",
+     "attempt": 5,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798824118.38,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824262.823,
+     "type": "refused",
+     "attempt": 6,
+     "reason": "main"
+    },
+    {
+     "t": 1798824297.404,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824297.46,
+     "type": "gap",
+     "seconds": 16
+    },
+    {
+     "t": 1798824448.456,
+     "type": "refused",
+     "attempt": 7,
+     "reason": "main"
+    },
+    {
+     "t": 1798824473.22,
+     "type": "main_moved",
+     "touching": true
+    },
+    {
+     "t": 1798824532.849,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824532.908,
+     "type": "gap",
+     "seconds": 48
+    },
+    {
+     "t": 1798824611.553,
+     "type": "refused",
+     "attempt": 10,
+     "reason": "main"
+    },
+    {
+     "t": 1798824635.918,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824653.61,
+     "type": "group_result",
+     "size": 4,
+     "reported": 4,
+     "merged": 1
+    },
+    {
+     "t": 1798826079.592,
+     "type": "checked",
+     "pr": 399011
+    },
+    {
+     "t": 1798826312.825,
+     "type": "checked",
+     "pr": 276395
+    },
+    {
+     "t": 1798826441.485,
+     "type": "checked",
+     "pr": 279684
+    },
+    {
+     "t": 1798826548.122,
+     "type": "checked",
+     "pr": 286847
+    },
+    {
+     "t": 1798827151.01,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798827176.582,
+     "type": "group_result",
+     "size": 4,
+     "reported": 4,
+     "merged": 1
+    },
+    {
+     "t": 1798827671.381,
+     "type": "checked",
+     "pr": 196965
+    },
+    {
+     "t": 1798828391.289,
+     "type": "group_result",
+     "size": 1,
+     "reported": 0,
+     "merged": 0
+    },
+    {
+     "t": 1798828769.143,
+     "type": "checked",
+     "pr": 285716
+    },
+    {
+     "t": 1798829512.707,
+     "type": "checked",
+     "pr": 295024
+    },
+    {
+     "t": 1798832671.441,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832676.054,
+     "type": "refused",
+     "attempt": 1,
+     "reason": "main"
+    },
+    {
+     "t": 1798833974.327,
+     "type": "main_moved",
+     "touching": true
+    },
+    {
+     "t": 1798834077.796,
+     "type": "group_result",
+     "size": 2,
+     "reported": 2,
+     "merged": 0
+    }
+   ]
+  },
+  {
+   "shard": 13,
+   "job": 164629513191,
+   "events": [
+    {
+     "t": 1798822619.156,
+     "type": "checked",
+     "pr": 264965
+    },
+    {
+     "t": 1798822827.53,
+     "type": "checked",
+     "pr": 222611
+    },
+    {
+     "t": 1798823117.404,
+     "type": "checked",
+     "pr": 226030
+    },
+    {
+     "t": 1798823302.872,
+     "type": "checked",
+     "pr": 228695
+    },
+    {
+     "t": 1798824614.013,
+     "type": "checked",
+     "pr": 229293
+    },
+    {
+     "t": 1798824872.555,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824872.59,
+     "type": "yield"
+    },
+    {
+     "t": 1798824922.299,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824952.257,
+     "type": "refused",
+     "attempt": 1,
+     "reason": "main"
+    },
+    {
+     "t": 1798824976.904,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824997.107,
+     "type": "gap",
+     "seconds": 2
+    },
+    {
+     "t": 1798825038.596,
+     "type": "refused",
+     "attempt": 2,
+     "reason": "main"
+    },
+    {
+     "t": 1798825067.258,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798825067.332,
+     "type": "gap",
+     "seconds": 30
+    },
+    {
+     "t": 1798825120.898,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798825276.751,
+     "type": "refused",
+     "attempt": 3,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825461.652,
+     "type": "refused",
+     "attempt": 4,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825631.399,
+     "type": "refused",
+     "attempt": 5,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825809.723,
+     "type": "refused",
+     "attempt": 6,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825981.621,
+     "type": "refused",
+     "attempt": 7,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798826026.591,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826134.747,
+     "type": "refused",
+     "attempt": 8,
+     "reason": "main"
+    },
+    {
+     "t": 1798826152.149,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826225.419,
+     "type": "refused",
+     "attempt": 9,
+     "reason": "main"
+    },
+    {
+     "t": 1798826247.915,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826250.85,
+     "type": "refused",
+     "attempt": 10,
+     "reason": "main"
+    },
+    {
+     "t": 1798826279.193,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826279.267,
+     "type": "gap",
+     "seconds": 44
+    },
+    {
+     "t": 1798826331.874,
+     "type": "refused",
+     "attempt": 11,
+     "reason": "main"
+    },
+    {
+     "t": 1798826369.494,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826380.368,
+     "type": "refused",
+     "attempt": 12,
+     "reason": "main"
+    },
+    {
+     "t": 1798826478.378,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826478.451,
+     "type": "gap",
+     "seconds": 51
+    },
+    {
+     "t": 1798826559.896,
+     "type": "refused",
+     "attempt": 14,
+     "reason": "main"
+    },
+    {
+     "t": 1798826586.187,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826597.815,
+     "type": "refused",
+     "attempt": 15,
+     "reason": "main"
+    },
+    {
+     "t": 1798826624.864,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826635.404,
+     "type": "refused",
+     "attempt": 16,
+     "reason": "main"
+    },
+    {
+     "t": 1798826659.467,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826659.54,
+     "type": "gap",
+     "seconds": 48
+    },
+    {
+     "t": 1798826739.861,
+     "type": "refused",
+     "attempt": 17,
+     "reason": "main"
+    },
+    {
+     "t": 1798826765.061,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826765.134,
+     "type": "gap",
+     "seconds": 47
+    },
+    {
+     "t": 1798826845.854,
+     "type": "refused",
+     "attempt": 18,
+     "reason": "main"
+    },
+    {
+     "t": 1798826954.179,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826980.703,
+     "type": "refused",
+     "attempt": 20,
+     "reason": "main"
+    },
+    {
+     "t": 1798826998.062,
+     "type": "group_result",
+     "size": 5,
+     "reported": 5,
+     "merged": 0
+    },
+    {
+     "t": 1798828935.872,
+     "type": "checked",
+     "pr": 242969
+    },
+    {
+     "t": 1798829156.358,
+     "type": "checked",
+     "pr": 226030
+    },
+    {
+     "t": 1798829219.013,
+     "type": "checked",
+     "pr": 228695
+    },
+    {
+     "t": 1798830434.616,
+     "type": "checked",
+     "pr": 229293
+    },
+    {
+     "t": 1798833367.799,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833527.575,
+     "type": "refused",
+     "attempt": 1,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798834971.754,
+     "type": "main_moved",
+     "touching": true
+    },
+    {
+     "t": 1798835185.646,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798835185.683,
+     "type": "yield"
+    },
+    {
+     "t": 1798835213.851,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798835252.532,
+     "type": "group_result",
+     "size": 4,
+     "reported": 4,
+     "merged": 0
+    }
+   ]
+  },
+  {
+   "shard": 12,
+   "job": 164629513219,
+   "events": [
+    {
+     "t": 1798822477.088,
+     "type": "checked",
+     "pr": 283619
+    },
+    {
+     "t": 1798822714.052,
+     "type": "checked",
+     "pr": 292316
+    },
+    {
+     "t": 1798823070.875,
+     "type": "checked",
+     "pr": 226549
+    },
+    {
+     "t": 1798823222.945,
+     "type": "checked",
+     "pr": 230072
+    },
+    {
+     "t": 1798823284.704,
+     "type": "checked",
+     "pr": 230592
+    },
+    {
+     "t": 1798823327.36,
+     "type": "checked",
+     "pr": 230917
+    },
+    {
+     "t": 1798824890.942,
+     "type": "main_moved",
+     "touching": true
+    },
+    {
+     "t": 1798825032.144,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798825032.171,
+     "type": "yield"
+    },
+    {
+     "t": 1798825065.871,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798825123.817,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798825229.919,
+     "type": "refused",
+     "attempt": 3,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825415.868,
+     "type": "refused",
+     "attempt": 4,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825586.406,
+     "type": "refused",
+     "attempt": 5,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825765.029,
+     "type": "refused",
+     "attempt": 6,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825945.686,
+     "type": "refused",
+     "attempt": 7,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798826128.297,
+     "type": "refused",
+     "attempt": 8,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798826153.542,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826219.434,
+     "type": "refused",
+     "attempt": 9,
+     "reason": "main"
+    },
+    {
+     "t": 1798826238.884,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826260.87,
+     "type": "refused",
+     "attempt": 10,
+     "reason": "main"
+    },
+    {
+     "t": 1798826404.158,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826417.059,
+     "type": "refused",
+     "attempt": 12,
+     "reason": "main"
+    },
+    {
+     "t": 1798826432.916,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826449.627,
+     "type": "refused",
+     "attempt": 13,
+     "reason": "main"
+    },
+    {
+     "t": 1798826462.827,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826462.887,
+     "type": "gap",
+     "seconds": 67
+    },
+    {
+     "t": 1798826542.036,
+     "type": "refused",
+     "attempt": 14,
+     "reason": "main"
+    },
+    {
+     "t": 1798826575.578,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826586.59,
+     "type": "refused",
+     "attempt": 15,
+     "reason": "main"
+    },
+    {
+     "t": 1798826597.808,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826597.866,
+     "type": "gap",
+     "seconds": 8
+    },
+    {
+     "t": 1798826699.949,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826700.011,
+     "type": "gap",
+     "seconds": 7
+    },
+    {
+     "t": 1798826736.069,
+     "type": "refused",
+     "attempt": 17,
+     "reason": "main"
+    },
+    {
+     "t": 1798826828.632,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826832.438,
+     "type": "refused",
+     "attempt": 19,
+     "reason": "main"
+    },
+    {
+     "t": 1798826857.723,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826857.788,
+     "type": "gap",
+     "seconds": 58
+    },
+    {
+     "t": 1798826944.125,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826960.549,
+     "type": "group_result",
+     "size": 6,
+     "reported": 6,
+     "merged": 1
+    },
+    {
+     "t": 1798829455.219,
+     "type": "checked",
+     "pr": 237560
+    },
+    {
+     "t": 1798830220.651,
+     "type": "checked",
+     "pr": 252003
+    },
+    {
+     "t": 1798831249.508,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798831249.536,
+     "type": "yield"
+    },
+    {
+     "t": 1798831369.041,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798831369.1,
+     "type": "gap",
+     "seconds": 48
+    },
+    {
+     "t": 1798831439.102,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798831486.288,
+     "type": "group_result",
+     "size": 2,
+     "reported": 2,
+     "merged": 1
+    }
+   ]
+  },
+  {
+   "shard": 5,
+   "job": 164629513301,
+   "events": [
+    {
+     "t": 1798821727.398,
+     "type": "checked",
+     "pr": 252230
+    },
+    {
+     "t": 1798822357.55,
+     "type": "checked",
+     "pr": 290892
+    },
+    {
+     "t": 1798824546.72,
+     "type": "main_moved",
+     "touching": true
+    },
+    {
+     "t": 1798824569.839,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824569.87,
+     "type": "yield"
+    },
+    {
+     "t": 1798824631.283,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824682.232,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824697.777,
+     "type": "gap",
+     "seconds": 38
+    },
+    {
+     "t": 1798824997.998,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824998.074,
+     "type": "gap",
+     "seconds": 1
+    },
+    {
+     "t": 1798825024.889,
+     "type": "group_result",
+     "size": 2,
+     "reported": 2,
+     "merged": 1
+    },
+    {
+     "t": 1798831217.358,
+     "type": "checked",
+     "pr": 327565
+    },
+    {
+     "t": 1798833808.432,
+     "type": "main_moved",
+     "touching": true
+    },
+    {
+     "t": 1798833823.006,
+     "type": "group_result",
+     "size": 1,
+     "reported": 1,
+     "merged": 0
+    }
+   ]
+  },
+  {
+   "shard": 2,
+   "job": 164629513312,
+   "events": [
+    {
+     "t": 1798827431.566,
+     "type": "checked",
+     "pr": 327133
+    },
+    {
+     "t": 1798828587.447,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798828659.915,
+     "type": "refused",
+     "attempt": 4,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798828665.346,
+     "type": "yield"
+    },
+    {
+     "t": 1798828719.215,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798828767.482,
+     "type": "yield"
+    },
+    {
+     "t": 1798828934.789,
+     "type": "refused",
+     "attempt": 5,
+     "reason": "main"
+    },
+    {
+     "t": 1798828961.625,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798829114.8,
+     "type": "refused",
+     "attempt": 6,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798830088.851,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798830121.705,
+     "type": "refused",
+     "attempt": 7,
+     "reason": "main"
+    },
+    {
+     "t": 1798831617.252,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798831762.057,
+     "type": "refused",
+     "attempt": 9,
+     "reason": "main"
+    },
+    {
+     "t": 1798833237.602,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833393.598,
+     "type": "refused",
+     "attempt": 10,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798834835.784,
+     "type": "main_moved",
+     "touching": true
+    },
+    {
+     "t": 1798834860.132,
+     "type": "group_result",
+     "size": 1,
+     "reported": 1,
+     "merged": 0
+    }
+   ]
+  },
+  {
+   "shard": 0,
+   "job": 164629513345,
+   "events": [
+    {
+     "t": 1798832582.485,
+     "type": "yield"
+    },
+    {
+     "t": 1798832582.485,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832582.485,
+     "type": "main_moved",
+     "touching": false
+    }
+   ]
+  },
+  {
+   "shard": 4,
+   "job": 164629513357,
+   "events": [
+    {
+     "t": 1798823297.692,
+     "type": "checked",
+     "pr": 328149
+    },
+    {
+     "t": 1798823599.663,
+     "type": "checked",
+     "pr": 226060
+    },
+    {
+     "t": 1798823674.042,
+     "type": "checked",
+     "pr": 226645
+    },
+    {
+     "t": 1798823937.288,
+     "type": "checked",
+     "pr": 227165
+    },
+    {
+     "t": 1798824142.795,
+     "type": "checked",
+     "pr": 229635
+    },
+    {
+     "t": 1798824259.523,
+     "type": "checked",
+     "pr": 230038
+    },
+    {
+     "t": 1798824296.359,
+     "type": "yield"
+    },
+    {
+     "t": 1798824359.291,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824449.258,
+     "type": "refused",
+     "attempt": 1,
+     "reason": "other"
+    },
+    {
+     "t": 1798824469.337,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824512.774,
+     "type": "refused",
+     "attempt": 2,
+     "reason": "main"
+    },
+    {
+     "t": 1798824526.27,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824526.341,
+     "type": "gap",
+     "seconds": 54
+    },
+    {
+     "t": 1798824602.684,
+     "type": "group_result",
+     "size": 6,
+     "reported": 6,
+     "merged": 1
+    },
+    {
+     "t": 1798826319.117,
+     "type": "checked",
+     "pr": 332816
+    },
+    {
+     "t": 1798827138.013,
+     "type": "checked",
+     "pr": 423608
+    },
+    {
+     "t": 1798827997.929,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798827997.96,
+     "type": "yield"
+    },
+    {
+     "t": 1798828281.001,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798828434.436,
+     "type": "refused",
+     "attempt": 5,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798828470.956,
+     "type": "refused",
+     "attempt": 6,
+     "reason": "other"
+    },
+    {
+     "t": 1798828639.468,
+     "type": "refused",
+     "attempt": 7,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798828677.107,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798828696.62,
+     "type": "group_result",
+     "size": 2,
+     "reported": 2,
+     "merged": 1
+    },
+    {
+     "t": 1798830336.436,
+     "type": "checked",
+     "pr": 272340
+    },
+    {
+     "t": 1798830761.435,
+     "type": "checked",
+     "pr": 234302
+    },
+    {
+     "t": 1798830925.035,
+     "type": "checked",
+     "pr": 238761
+    },
+    {
+     "t": 1798831097.276,
+     "type": "checked",
+     "pr": 231533
+    },
+    {
+     "t": 1798831173.262,
+     "type": "checked",
+     "pr": 232027
+    },
+    {
+     "t": 1798831523.576,
+     "type": "checked",
+     "pr": 236109
+    },
+    {
+     "t": 1798831852.159,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798831852.191,
+     "type": "yield"
+    },
+    {
+     "t": 1798831878.46,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798831975.716,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798831994.094,
+     "type": "group_result",
+     "size": 6,
+     "reported": 6,
+     "merged": 1
+    }
+   ]
+  },
+  {
+   "shard": 1,
+   "job": 164629513400,
+   "events": [
+    {
+     "t": 1798833510.329,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.329,
+     "type": "yield"
+    },
+    {
+     "t": 1798833510.329,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.337,
+     "type": "yield"
+    },
+    {
+     "t": 1798833510.337,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.337,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.338,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.338,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.338,
+     "type": "yield"
+    },
+    {
+     "t": 1798833510.338,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.338,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.339,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.339,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.339,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.339,
+     "type": "yield"
+    },
+    {
+     "t": 1798833510.339,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.339,
+     "type": "yield"
+    },
+    {
+     "t": 1798833510.34,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.34,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.34,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.341,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.341,
+     "type": "yield"
+    },
+    {
+     "t": 1798833510.341,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.343,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.343,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.343,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.343,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.344,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.344,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833510.344,
+     "type": "yield"
+    }
+   ]
+  },
+  {
+   "shard": 7,
+   "job": 164629513409,
+   "events": [
+    {
+     "t": 1798826528.499,
+     "type": "checked",
+     "pr": 423910
+    },
+    {
+     "t": 1798827114.675,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798827114.714,
+     "type": "yield"
+    },
+    {
+     "t": 1798827168.69,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798827250.123,
+     "type": "refused",
+     "attempt": 1,
+     "reason": "main"
+    },
+    {
+     "t": 1798827265.689,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798827265.768,
+     "type": "gap",
+     "seconds": 25
+    },
+    {
+     "t": 1798827291.65,
+     "type": "main_moved",
+     "touching": true
+    },
+    {
+     "t": 1798827322.222,
+     "type": "refused",
+     "attempt": 3,
+     "reason": "main"
+    },
+    {
+     "t": 1798827329.95,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798827330.024,
+     "type": "gap",
+     "seconds": 71
+    },
+    {
+     "t": 1798827422.069,
+     "type": "group_result",
+     "size": 1,
+     "reported": 1,
+     "merged": 1
+    },
+    {
+     "t": 1798828322.261,
+     "type": "checked",
+     "pr": 245550
+    },
+    {
+     "t": 1798829120.352,
+     "type": "checked",
+     "pr": 247552
+    },
+    {
+     "t": 1798829233.965,
+     "type": "checked",
+     "pr": 248709
+    },
+    {
+     "t": 1798829601.875,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798829601.908,
+     "type": "yield"
+    },
+    {
+     "t": 1798829975.297,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798829975.367,
+     "type": "gap",
+     "seconds": 6
+    },
+    {
+     "t": 1798830017.277,
+     "type": "group_result",
+     "size": 3,
+     "reported": 3,
+     "merged": 1
+    },
+    {
+     "t": 1798831068.082,
+     "type": "checked",
+     "pr": 286487
+    },
+    {
+     "t": 1798831371.701,
+     "type": "checked",
+     "pr": 298343
+    },
+    {
+     "t": 1798831793.576,
+     "type": "checked",
+     "pr": 299981
+    },
+    {
+     "t": 1798832030.938,
+     "type": "checked",
+     "pr": 248865
+    },
+    {
+     "t": 1798832052.041,
+     "type": "yield"
+    },
+    {
+     "t": 1798832106.433,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832172.503,
+     "type": "gap",
+     "seconds": 55
+    },
+    {
+     "t": 1798832257.938,
+     "type": "refused",
+     "attempt": 1,
+     "reason": "main"
+    },
+    {
+     "t": 1798832277.209,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832282.069,
+     "type": "refused",
+     "attempt": 2,
+     "reason": "main"
+    },
+    {
+     "t": 1798832289.119,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832289.192,
+     "type": "gap",
+     "seconds": 130
+    },
+    {
+     "t": 1798832447.904,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832460.704,
+     "type": "refused",
+     "attempt": 3,
+     "reason": "main"
+    },
+    {
+     "t": 1798832482.731,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832493.027,
+     "type": "refused",
+     "attempt": 4,
+     "reason": "main"
+    },
+    {
+     "t": 1798832521.714,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832521.783,
+     "type": "gap",
+     "seconds": 42
+    },
+    {
+     "t": 1798832577.501,
+     "type": "main_moved",
+     "touching": true
+    },
+    {
+     "t": 1798832608.948,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832609.018,
+     "type": "gap",
+     "seconds": 70
+    },
+    {
+     "t": 1798832690.767,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832727.33,
+     "type": "group_result",
+     "size": 4,
+     "reported": 4,
+     "merged": 1
+    }
+   ]
+  },
+  {
+   "shard": 8,
+   "job": 164629513427,
+   "events": [
+    {
+     "t": 1798821387.339,
+     "type": "checked",
+     "pr": 268340
+    },
+    {
+     "t": 1798821470.327,
+     "type": "checked",
+     "pr": 272097
+    },
+    {
+     "t": 1798821607.987,
+     "type": "checked",
+     "pr": 276192
+    },
+    {
+     "t": 1798821676.739,
+     "type": "checked",
+     "pr": 180499
+    },
+    {
+     "t": 1798821918.039,
+     "type": "checked",
+     "pr": 232655
+    },
+    {
+     "t": 1798822328.14,
+     "type": "checked",
+     "pr": 241716
+    },
+    {
+     "t": 1798822523.38,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798822523.411,
+     "type": "yield"
+    },
+    {
+     "t": 1798822651.098,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798822811.218,
+     "type": "refused",
+     "attempt": 2,
+     "reason": "other"
+    },
+    {
+     "t": 1798822841.188,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798822863.11,
+     "type": "group_result",
+     "size": 6,
+     "reported": 6,
+     "merged": 1
+    },
+    {
+     "t": 1798823721.664,
+     "type": "checked",
+     "pr": 222580
+    },
+    {
+     "t": 1798824101.413,
+     "type": "checked",
+     "pr": 223880
+    },
+    {
+     "t": 1798824264.103,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798824264.135,
+     "type": "yield"
+    },
+    {
+     "t": 1798825082.378,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798825233.832,
+     "type": "refused",
+     "attempt": 5,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825261.209,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798825416.315,
+     "type": "refused",
+     "attempt": 6,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825598.179,
+     "type": "refused",
+     "attempt": 7,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798825857.341,
+     "type": "refused",
+     "attempt": 9,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798826024.665,
+     "type": "refused",
+     "attempt": 10,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798826051.037,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826130.229,
+     "type": "refused",
+     "attempt": 11,
+     "reason": "main"
+    },
+    {
+     "t": 1798826223.204,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798826241.857,
+     "type": "group_result",
+     "size": 2,
+     "reported": 2,
+     "merged": 1
+    },
+    {
+     "t": 1798827982.039,
+     "type": "checked",
+     "pr": 425913
+    },
+    {
+     "t": 1798828379.555,
+     "type": "checked",
+     "pr": 241794
+    },
+    {
+     "t": 1798831633.652,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798831633.685,
+     "type": "yield"
+    },
+    {
+     "t": 1798831948.414,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798831959.713,
+     "type": "refused",
+     "attempt": 2,
+     "reason": "main"
+    },
+    {
+     "t": 1798831978.257,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832002.925,
+     "type": "refused",
+     "attempt": 3,
+     "reason": "main"
+    },
+    {
+     "t": 1798832119.595,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832119.671,
+     "type": "gap",
+     "seconds": 58
+    },
+    {
+     "t": 1798832178.087,
+     "type": "gap",
+     "seconds": 49
+    },
+    {
+     "t": 1798832335.109,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832335.18,
+     "type": "gap",
+     "seconds": 84
+    },
+    {
+     "t": 1798832456.28,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832459.76,
+     "type": "refused",
+     "attempt": 6,
+     "reason": "main"
+    },
+    {
+     "t": 1798832474.756,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832488.14,
+     "type": "refused",
+     "attempt": 7,
+     "reason": "main"
+    },
+    {
+     "t": 1798832503.155,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832503.226,
+     "type": "gap",
+     "seconds": 60
+    },
+    {
+     "t": 1798832564.229,
+     "type": "main_moved",
+     "touching": true
+    },
+    {
+     "t": 1798832610.647,
+     "type": "refused",
+     "attempt": 9,
+     "reason": "main"
+    },
+    {
+     "t": 1798832629.075,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798832629.151,
+     "type": "gap",
+     "seconds": 50
+    },
+    {
+     "t": 1798833765.889,
+     "type": "main_moved",
+     "touching": false
+    },
+    {
+     "t": 1798833926.731,
+     "type": "refused",
+     "attempt": 10,
+     "reason": "unspecified"
+    },
+    {
+     "t": 1798834040.591,
+     "type": "group_result",
+     "size": 2,
+     "reported": 2,
+     "merged": 0
+    }
+   ]
+  }
+ ]
+}

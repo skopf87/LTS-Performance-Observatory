@@ -1,0 +1,10 @@
+{
+  "git": "2.43.0",
+  "python": "3.13.18",
+  "kernel": "6.18.44-fc-v5796",
+  "cpus": 4,
+  "command": "python -m observatory.publisher_recovery benchmarks/publisher/recovery --random 300",
+  "network": "unshare --net, loopback only",
+  "seed": 1,
+  "jobs": 4
+}

@@ -5,13 +5,17 @@ on:
     branches: [main]
     paths:
       - observatory/publisher_handoff.py
+      - observatory/publisher_store.py
+      - observatory/publisher_recovery.py
+      - observatory/landing_lab.py
+      - tests/test_publisher_recovery.py
       - .github/workflows/phase15-handoff.yml
 permissions:
   contents: read
 jobs:
   local:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,7 +23,15 @@ jobs:
       - name: Real Git on isolated loopback
         run: |
           sudo unshare --net -- sh -c 'ip link set lo up; exec setpriv --reuid="$1" --regid="$2" --init-groups -- python -m observatory.publisher_handoff /tmp/publisher-handoff.json' sh "$(id -u)" "$(id -g)"
+      - name: Real process kills on isolated loopback
+        run: |
+          sudo unshare --net -- sh -c 'ip link set lo up; exec setpriv --reuid="$1" --regid="$2" --init-groups -- python -m observatory.publisher_recovery /tmp/publisher-recovery --random 200' sh "$(id -u)" "$(id -g)"
       - uses: actions/upload-artifact@v4
         with:
           name: publisher-handoff
           path: /tmp/publisher-handoff.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: publisher-recovery
+          path: /tmp/publisher-recovery/

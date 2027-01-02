@@ -6,10 +6,10 @@ from urllib.request import urlopen,Request
 import json,os,re,shutil,subprocess,sys,time,html
 
 ROOT=Path(__file__).resolve().parents[1]
-PAGES=('index.html','prs.html','rankings.html','telemetry.html','history.html','performance.html','benchmarks.html','results.html')
+PAGES=('index.html','prs.html','rankings.html','telemetry.html','history.html','performance.html','benchmarks.html','results.html','publisher.html')
 FILES=(*PAGES,'benchmark-results.json','snapshot.json','history.json','site.css')
 NAV=(('index.html','Overview'),('prs.html','Pull requests'),('rankings.html','Rankings'),('history.html','Trends'))
-MORE=(('telemetry.html','Proof telemetry'),('performance.html','Benchmark details'),('performance.html#merged-infra','Merged infrastructure'),('results.html','Raw reports'),('benchmarks.html','Original inventory'),('https://github.com/skopf87/LTS-Performance-Observatory','Methodology'))
+MORE=(('publisher.html','Single publisher benchmark'),('telemetry.html','Proof telemetry'),('performance.html','Benchmark details'),('performance.html#merged-infra','Merged infrastructure'),('results.html','Raw reports'),('benchmarks.html','Original inventory'),('https://github.com/skopf87/LTS-Performance-Observatory','Methodology'))
 
 class Links(HTMLParser):
     def __init__(self):

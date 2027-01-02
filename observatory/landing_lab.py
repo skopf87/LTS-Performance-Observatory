@@ -153,7 +153,8 @@ class Lab:
         self.root, self.size = root, size
         self.client, self.remote = root / "client", root / "r.git"
         self.url = f"http://127.0.0.1:{port}/r.git"
-        self.ops = 0
+        self.ops = self.http = self.refusals = self.dropped = 0
+        self.refuse = self.drop = False
         for repo in (self.client, self.remote):
             run(["init", "-q", "--bare", "-b", "main", str(repo)], root)
         self.git("config", "http.receivepack", "true", repo=self.remote)

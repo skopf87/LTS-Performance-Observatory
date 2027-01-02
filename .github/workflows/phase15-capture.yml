@@ -1,0 +1,29 @@
+name: Phase 15 explicit bounded capture
+# One-off REST capture for calibration. Not scheduled; GET only; stops at the first 403/429.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m observatory.upstream_once statement /tmp/capture
+      - if: always()
+        run: |
+          cat /tmp/capture/requests.json
+          echo '-----BEGIN CAPTURE-----'
+          tar -C /tmp/capture --exclude=./raw -cJ . | base64 -w 1000
+          echo '-----END CAPTURE-----'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase15-statement
+          path: /tmp/capture/
+          retention-days: 30

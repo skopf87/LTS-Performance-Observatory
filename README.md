@@ -6,6 +6,8 @@ Independent, reproducible infrastructure benchmarking and read-only performance 
 
 [Interactive PR performance comparison and charts](https://skopf87.github.io/LTS-Performance-Observatory/performance.html)
 
+[Single publisher or distributed landing: report](docs/SINGLE-PUBLISHER-REPORT.md) · [charts](https://skopf87.github.io/LTS-Performance-Observatory/publisher.html) · [data and reproduction](benchmarks/publisher/README.md)
+
 [Landing under throttling and concurrent pushes](docs/LANDING-RECOVERY.md) · [Local reproduction and trial data](benchmarks/landing/README.md)
 
 ## Highlights

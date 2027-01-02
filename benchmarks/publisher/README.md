@@ -10,9 +10,9 @@ Everything needed to rebuild the results is in this repository. Nothing depends 
 | `calibration/main-pushes.json` | Every change of `main` in both windows: time, kind, class where known | Historical observation |
 | `calibration/observations.json` | Measured and reconstructed quantities, each labelled | Historical observation and reconstruction |
 | `calibration/model.json` | Inputs of the model: resampled observations, reconstructions, assumptions | Model input |
-| `results/backtest.json`, `backtest-trials.csv` | Both runs replayed through the model | Simulation |
+| `results/backtest.json`, `backtest-trials.csv.gz` | Both runs replayed through the model | Simulation |
 | `results/tuning.csv` | Grid over group size, wait and planners, seeds 0–39 | Simulation |
-| `results/cases.json`, `cases-trials.csv` | All scenarios, seeds 1000–1199 | Simulation |
+| `results/cases.json`, `cases-trials.csv.gz` | All scenarios, seeds 1000–1199 | Simulation |
 | `results/git-trials.jsonl`, `git.json` | Paired runs with real Git processes, seeds 2000–2011 | Local Git measurement |
 | `recovery/` | Process kills and refusals against the durable queue | Local Git measurement |
 | `trace-53157679363.json` | Input of the first replay (`observatory/publisher_replay.py`), kept unchanged | Historical observation |

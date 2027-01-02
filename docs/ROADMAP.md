@@ -26,3 +26,7 @@ Phase 11 expansion: exact component fixtures for 331051, 336571, 299200 and 3423
 ## Maintainer priorities
 
 Phase 12 local landing resilience; Phase 13 checked-state recovery; Phase 14 batch scheduling replay (configured, results pending). See [batch scheduling](BATCH-SCHEDULING.md). Next: Git reads per merged PR and dashboard contextualization.
+
+## Phase 15: single publisher
+
+Done: recovery tests with real process kills (15.7), calibration on two historical runs, local multi-client Git benchmark, load and saturation tests (15.8), independent review (15.9), [maintainer report](SINGLE-PUBLISHER-REPORT.md) and [dashboard page](https://skopf87.github.io/LTS-Performance-Observatory/publisher.html) (15.10). Open: how long upstream needs to plan groups of more than 9 batches, and a pilot, which only the maintainer can run.

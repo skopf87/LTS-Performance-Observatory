@@ -72,7 +72,7 @@ class Policy(unittest.TestCase):
 class Model(unittest.TestCase):
     def test_model_file_is_current(self):
         stored = json.loads((landing_model.DATA / "model.json").read_text())
-        self.assertEqual(stored, json.loads(json.dumps(landing_model.derive())))
+        self.assertEqual(stored, json.loads(json.dumps(landing_model.stored())))
 
     def test_same_seed_same_world_for_both_arms(self):
         m = publisher_experiments.model()
@@ -112,11 +112,11 @@ class RealGit(unittest.TestCase):
     """Small runs with real processes; the campaign itself runs in its own workflow."""
 
     def spec(self, arm, **world):
-        external = tuple((100.0 * i + 40, LANE if i % 2 else "merger", i % 3 == 0) for i in range(12))
+        external = tuple((100.0 * i + 40, LANE if i % 2 else "merger") for i in range(12))
         plan = Plan(3, 1500, arrivals=arrivals(12))
         rules = replace(ARMS[arm][1]["rules"], group_wait=120, gap=20, gap_idle=30, yield_cap=15)
         arm = (ARMS[arm][0], dict(ARMS[arm][1], rules=rules))
-        return bench_spec(plan, World(external, lanes=((200.0, 700.0),), **world), FAST, arm, 1, 100, 20)
+        return bench_spec(plan, World(external, touch=0.1, lanes=((200.0, 700.0),), **world), FAST, arm, 1, 100, 20)
 
     def test_both_architectures_publish_each_batch_once(self):
         for arm, world in (("distributed", dict(outage=(250, 500))), ("single", dict(outage=(500, 700), lost_answer=0.3)), ("single_serial", dict(write_refusal=0.2, read_refusal=0.2))):

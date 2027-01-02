@@ -133,8 +133,10 @@ class Store:
         return self.db.execute(f"SELECT * FROM batch{where} ORDER BY id", args).fetchall()
 
     def ready(self, limit, now):
+        """Oldest first. A head followed by a newer one of the same pull request is never offered."""
         return self.db.execute(
-            "SELECT * FROM batch WHERE state='ready' AND checked_at<=? ORDER BY id LIMIT ?",
+            "SELECT * FROM batch WHERE state='ready' AND checked_at<=? AND NOT EXISTS"
+            " (SELECT 1 FROM batch n WHERE n.pr=batch.pr AND n.id>batch.id) ORDER BY id LIMIT ?",
             (now, limit),
         ).fetchall()
 

@@ -16,18 +16,17 @@ from pathlib import Path
 from .landing_model import synthetic, times
 from .landing_sim import simulate
 from .publisher_bench import bench
-from .publisher_cases import ARMS, bench_spec
-from .publisher_experiments import interval, model
+from .publisher_cases import ARMS, bench_spec, same_machines
+from .publisher_experiments import model, paired
 
-HORIZON, SCALE = 7200, 60
-BENCH_ARMS = ("distributed", "single_serial", "single_cap12", "single")
+HORIZON, SCALE = 4 * 3600, 60
+BENCH_ARMS = ("distributed", "distributed_keep", "single_serial", "single_cap12", "single")
 CASES = {
     "reference": dict(rate=22),
     "rate_88": dict(rate=88),
-    "machines_4": dict(rate=22, machines=4),
     "refusals": dict(rate=22, read_refusal=0.1, write_refusal=0.1),
-    "outage": dict(rate=22, outage=(3600, 3900), lost_answer=0.1),
-    "blackout": dict(rate=22, blackouts=((3600, 3900),)),
+    "outage": dict(rate=22, outage=(7200, 9000), lost_answer=0.1),
+    "blackout": dict(rate=22, blackouts=((7200, 7500),)),
 }
 COMPARED = ("published", "groups", "reads", "pushes", "races", "hangs", "restricted_wait", "lane_landings")
 SAFETY = ("duplicates", "stale", "unconfirmed", "false_claims")
@@ -47,7 +46,7 @@ def trial(case, arm, seed, m, horizon=HORIZON, scale=SCALE):
 def modelled(case, arm, seed, m, horizon):
     plan, world, t = setting(case, seed, m, horizon)
     architecture, options = ARMS[arm]
-    r = simulate(architecture, plan, world, t, seed, recheck_s=m["check_median_s"], **options)
+    r = simulate(architecture, same_machines(architecture, plan), world, t, seed, recheck_s=m["check_median_s"], **options)
     return dict(r, races=r["races_internal"] + r["races_external"])
 
 
@@ -71,17 +70,16 @@ def collect(rows):
             if not by_seed:
                 continue
             sim = {s: modelled(case, arm, s, m, by_seed[s]["horizon"]) for s in seeds}
-            e = dict(git={}, model={}, model_minus_git={}, vs_distributed={})
+            e = dict(git={}, model={}, model_minus_git={}, vs_distributed={}, vs_keep={})
             for k in COMPARED:
                 real, made = [by_seed[s][k] for s in seeds], [sim[s][k] for s in seeds]
                 if None in real + made:
                     continue
                 e["git"][k], e["model"][k] = statistics.mean(real), statistics.mean(made)
-                d = [x - y for x, y in zip(made, real)]
-                e["model_minus_git"][k] = dict(mean=statistics.mean(d), ci95=interval(d))
-                if arm != "distributed":
-                    d = [by_seed[s][k] - cell["distributed"][s][k] for s in seeds]
-                    e["vs_distributed"][k] = dict(mean=statistics.mean(d), ci95=interval(d), share_better=sum(x > 0 for x in d) / len(d))
+                e["model_minus_git"][k] = paired({s: sim[s] for s in seeds}, by_seed, k)
+                for name, base in (("vs_distributed", "distributed"), ("vs_keep", "distributed_keep")):
+                    if arm not in ("distributed", base):
+                        e[name][k] = paired(by_seed, cell[base], k)
             done = sum(by_seed[s]["published"] for s in seeds)
             e["reads_per_batch_pooled"] = sum(by_seed[s]["reads"] for s in seeds) / max(1, done)
             e["safety"] = {k: sum(by_seed[s][k] for s in seeds) for k in SAFETY}

@@ -8,6 +8,7 @@ when it is used as a holdout; every service time stays the reference run's.
 
 import argparse
 import json
+import math
 import random
 import statistics
 from collections import defaultdict
@@ -73,6 +74,59 @@ def first_plans(shards, rows):
                     out.append([round(e["t"] - rows[i + 1]["t"]), round(e["t"] - rows[i]["t"])])
                 fresh = False
     return sorted(out)
+
+
+def touch_per_member(shards):
+    """p with mean(1 - (1 - p)^size) over all "main moved" messages equal to the observed share of
+    groups planned again. An upper bound: one message may stand for several pushes."""
+    sizes, hits, waiting = [], 0, []
+    for es in shards.values():
+        waiting = []
+        for e in es:
+            if e["type"] == "main_moved":
+                waiting.append(e["touching"])
+            elif e["type"] == "group_result":
+                sizes += [max(1, e["size"])] * len(waiting)
+                hits += sum(waiting)
+                waiting = []
+    low, high = 0.0, 1.0
+    for _ in range(50):
+        p = (low + high) / 2
+        if sum(1 - (1 - p) ** n for n in sizes) < hits:
+            low = p
+        else:
+            high = p
+    return p
+
+
+def plan_slope(shards, rows):
+    """Seconds per member in first plans under 1,000 s: least squares, and its 95 % bootstrap interval."""
+    import statistics as st
+
+    pairs, rows = [], sorted(rows, key=lambda r: r["t"])
+    at = {r["after"][:10]: i for i, r in enumerate(rows)}
+    for es in shards.values():
+        found, fresh = None, False
+        for e in es:
+            if e["type"] == "checked":
+                fresh = True
+            elif e["type"] in LANDING:
+                i = at.get(e.get("base"))
+                if fresh and i is not None and i + 1 < len(rows):
+                    found = e["t"] - (rows[i]["t"] + rows[i + 1]["t"]) / 2
+                fresh = False
+                if e["type"] == "group_result":
+                    if found is not None and found < 1000:
+                        pairs.append((e["size"], found))
+                    found = None
+    rng, draws = random.Random(0), []
+    fit = lambda ps: st.linear_regression(*zip(*ps)).slope
+    while len(draws) < 2000:
+        sample = rng.choices(pairs, k=len(pairs))
+        if len({x for x, _ in sample}) > 1:
+            draws.append(fit(sample))
+    draws.sort()
+    return dict(groups=len(pairs), sizes=sorted(x for x, _ in pairs), seconds_per_member=round(fit(pairs), 1), ci95=[round(draws[50], 1), round(draws[1949], 1)])
 
 
 def derive(run=REFERENCE):
@@ -145,10 +199,10 @@ def derive(run=REFERENCE):
             read=sorted(reread), push=sorted(took), notice=sorted(notice), work=sorted(work),
         ),
         reconstructed=dict(
-            plan_bounds=plans, plan=[round((x + y) / 2) for x, y in plans],
+            plan_bounds=plans, plan=[round(max(1.0, (x + y) / 2 - 2 * usual)) for x, y in plans], plan_slope=plan_slope(shards, rows),
             replan=sorted(round(max(1.0, d - usual), 1) for d in replan),
             hang_periods=[[round(x - a), round(y - a)] for x, y in periods], hang_share_outside=round(hang_p, 4),
-            touch_share=round(replanned / moved, 4), outside_lane_share=round(known.count("site") / len(known), 4),
+            touch_share=round(replanned / moved, 4), touch_per_member=round(touch_per_member(shards), 4), outside_lane_share=round(known.count("site") / len(known), 4),
             write_refusal=round(sum(e["class"] in ("http_429", "http_5xx") for e in refused) / (len(refused) + len(landed)), 4),
         ),
         work_per_batch_s=round(active / accepted),
@@ -161,12 +215,17 @@ def derive(run=REFERENCE):
                 "lane_lag_s: median of 24 outside [site] pushes, commit time to push time",
                 "read: lost race to the next main_moved, all values. About 100-200 s: one refused read with its pause; over 1,000 s: a Git read that never answered",
                 "read_refusal: refused reads are silent in the logs; they are inside `read` and `plan`, so the rate added in experiments comes on top",
-                "plan: midpoint of plan_bounds; the second read is inside; whether a central publisher would see the same is unknown",
+                "plan: midpoint of plan_bounds less the two reads inside. Only groups during whose planning main moved are seen, which favours long plans; whether a central publisher would see the same is unknown",
                 "replan: touching main_moved to the next message, less the usual read; an upper bound, since it may contain the next push",
                 "push: read answered to push answered, landed or cannot-lock. notice: the same for fetch-first refusals",
             ],
         ),
     )
+
+
+def stored():
+    """The model file: everything from the reference run, plus one labelled sensitivity input."""
+    return dict(derive(), sensitivity_only=dict(holdout_plan=derive(HOLDOUT)["reconstructed"]["plan"]))
 
 
 def times(model, reads="rest", **change):
@@ -202,7 +261,7 @@ def replay(run, seed, model, lanes="reactive"):
             kind = LANE
         else:
             kind = LANE if rng.random() < model["reconstructed"]["outside_lane_share"] else MERGER
-        outside.append((r["t"] - a, kind, rng.random() < model["reconstructed"]["touch_share"]))
+        outside.append((r["t"] - a, kind))
     arrivals, seen = [], set()
     for m, es in shards.items():
         for e in es:
@@ -210,15 +269,19 @@ def replay(run, seed, model, lanes="reactive"):
                 seen.add(e["pr"])
                 arrivals.append((e["t"] - a, m, e["pr"]))
     hangs = tuple((x - a, y - a) for x, y in hang_periods(shards, rows))
-    world = World(tuple(sorted(outside)), hangs, write_hang=model["reconstructed"]["hang_share_outside"], write_refusal=model["reconstructed"]["write_refusal"])
+    world = World(tuple(sorted(outside)), model["reconstructed"]["touch_per_member"], hangs, write_hang=model["reconstructed"]["hang_share_outside"], write_refusal=model["reconstructed"]["write_refusal"])
     if lanes == "reactive":
         world = react(world, rng)
-    return Plan(14, b - a, arrivals=tuple(sorted(arrivals))), world
+    # The loop ends 200 minutes after its start; 1,200 s later a refused read ends the landing at once.
+    begin = {m: min((e["t"] for e in es if e["type"] == "config"), default=a) for m, es in shards.items()}
+    ends = tuple(begin.get(m, a) + 200 * 60 + 1200 - a for m in range(14))
+    # Where REST reads stand in for a refused Git read (holdout), there is no such refusal.
+    return Plan(14, b - a, arrivals=tuple(sorted(arrivals)), deadlines=ends if run == REFERENCE else ()), world
 
 
 def react(world, rng, count=7, ahead=150):
     claims = [[] for _ in range(count)]
-    for t, kind, _ in world.external:
+    for t, kind in world.external:
         if kind == LANE:
             claims[rng.randrange(count)].append(max(0.0, t - ahead))
     return replace(world, external=tuple(e for e in world.external if e[1] != LANE), lanes=tuple(map(tuple, claims)))
@@ -229,18 +292,20 @@ def synthetic(seed, model, *, machines=14, horizon=4 * 3600, outside_gap=93.0, r
     rng = lambda what: random.Random(f"{what}:{seed}")
     r, o = model["reconstructed"], rng("outside")
     outside = tuple(
-        (t, LANE if o.random() < r["outside_lane_share"] else MERGER, o.random() < r["touch_share"])
+        (t, LANE if o.random() < r["outside_lane_share"] else MERGER)
         for t in poisson(rng("outside-times"), outside_gap, horizon)
     ) if outside_gap else ()
     if hangs == "periods":  # same number and lengths per hour as the reference run, random places
         h, periods = rng("hangs"), []
         span = (model["window"][1] - model["window"][0])
-        for x, y in r["hang_periods"]:
-            if h.random() < min(1, horizon / span):
-                at = h.uniform(0, max(1, horizon - (y - x)))
-                periods.append((at, at + y - x))
+        for start in range(0, math.ceil(horizon), math.ceil(span)):
+            block = min(span, horizon - start)
+            for x, y in r["hang_periods"]:
+                if h.random() < min(1, block / span):
+                    at = start + h.uniform(0, max(1, block - (y - x)))
+                    periods.append((at, at + y - x))
         world = dict(hangs=tuple(sorted(periods)), write_hang=r["hang_share_outside"], write_refusal=r["write_refusal"]) | world
-    w = World(outside, **world)
+    w = World(outside, **{"touch": r["touch_per_member"], **world})
     if lanes == "reactive":
         w = react(w, rng("lanes"))
     if rate is not None:
@@ -261,7 +326,7 @@ def synthetic(seed, model, *, machines=14, horizon=4 * 3600, outside_gap=93.0, r
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="compare with the stored file instead of writing it")
-    made = derive()
+    made = stored()
     path = DATA / "model.json"
     if parser.parse_args().check:
         raise SystemExit(0 if json.loads(path.read_text()) == json.loads(json.dumps(made)) else "model.json is stale")

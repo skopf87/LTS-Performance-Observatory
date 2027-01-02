@@ -18,15 +18,15 @@ from pathlib import Path
 from .landing_model import DATA, HOLDOUT, REFERENCE, replay, synthetic, times
 from .landing_policy import Rules
 from .landing_sim import simulate
-from .publisher_cases import ARMS, UPSTREAM
+from .publisher_cases import ARMS, same_machines
 
 OUT = DATA.parent / "results"
-MAIN = ("distributed", "single_serial", "single_cap12", "single", "single_all")
+MAIN = ("distributed", "distributed_keep", "single_serial", "single_cap12", "single", "single_all")
 METRICS = (
     "arrived", "published", "batches_hour", "groups", "groups_hour", "group_mean", "reads", "reads_per_batch", "reads_per_landing",
     "pushes", "races_internal", "races_external", "hangs", "write_refusals", "read_refusals", "abandoned_groups", "lost_checks",
     "rechecks", "wait_p50", "wait_p95", "wait_p99", "restricted_wait", "restricted_p95", "landing_busy", "checker_blocked",
-    "queue_end", "lane_landings", "lane_wait_p50", "lane_wait_p95",
+    "queue_end", "queue_growth_hour", "late_batches_hour", "lane_landings", "lane_wait_p50", "lane_wait_p95",
 )
 HOUR = 3600
 
@@ -37,10 +37,10 @@ def model():
 
 def cases():
     """name -> (world options, time options, rule changes for every arm, arms)."""
-    c = {"reference_rate": (dict(rate=22), {}, {}, MAIN + ("distributed_keep",))}
-    c["busy_checkers"] = (dict(rate=None), {}, {}, MAIN + ("distributed_keep",))
+    c = {"reference_rate": (dict(rate=22), {}, {}, MAIN)}
+    c["busy_checkers"] = (dict(rate=None), {}, {}, MAIN)
     for n in (1, 4, 10, 13, 14, 20):
-        c[f"machines_{n}"] = (dict(rate=None, machines=n), {}, {}, MAIN)
+        c[f"machines_{n}"] = (dict(rate=None, machines=n), {}, {}, MAIN if n > 1 else MAIN[:2])
     for g in (45, 93, 180):
         c[f"outside_{g}"] = (dict(rate=22, outside_gap=g), {}, {}, MAIN)
     for p in (0, 10, 30):
@@ -55,11 +55,20 @@ def cases():
         c[f"group_wait_{w}"] = (dict(rate=22), {}, dict(group_wait=w), MAIN)
     for r in (22, 44, 88, 176, 352, 704):
         c[f"rate_{r}"] = (dict(rate=r), {}, {}, MAIN)
+    # Longer runs for the question whether a backlog settles. 64: groups no run has shown yet.
+    for r in (22, 44, 66, 88, 132, 176, 352):
+        c[f"long_{r}"] = (dict(rate=r, horizon=12 * HOUR), {}, {}, MAIN)
+        c[f"long_{r}_max64"] = (dict(rate=r, horizon=12 * HOUR), {}, dict(group_max=64), ("single_cap12", "single", "single_all"))
     # What the answer depends on.
     for f in (0.1, 0.25, 0.5, 2):
         c[f"plan_time_x{f}"] = (dict(rate=22), dict(plan_scale=f), {}, MAIN)
-    for s in (15, 60):
+    for s in (5, 10, 15, 20, 30, 45, 60):
         c[f"plan_per_member_{s}"] = (dict(rate=22), dict(plan_member=s), {}, MAIN)
+        c[f"long_22_member_{s}"] = (dict(rate=22, horizon=12 * HOUR), dict(plan_member=s), {}, MAIN)
+    c["plan_holdout"] = (dict(rate=22), dict(plan_holdout=True), {}, MAIN)
+    for s in (300, 1800, 7200):
+        c[f"long_outage_{s}"] = (dict(rate=22, horizon=12 * HOUR, outage=(4 * HOUR, 4 * HOUR + s)), {}, {}, MAIN)
+    c["no_touch"] = (dict(rate=22, touch=0.0), {}, {}, MAIN)
     c["no_hangs"] = (dict(rate=22, hangs=None, write_hang=0.0), {}, {}, MAIN)
     c["stuck_reads"] = (dict(rate=22), dict(reads="git"), {}, MAIN)
     c["lanes_fixed"] = (dict(rate=22, lanes="fixed"), {}, {}, MAIN)
@@ -72,7 +81,10 @@ def cases():
 def service(m, change):
     change = dict(change)
     scale, limit = change.pop("plan_scale", 1), change.pop("push_max", None)
+    other = change.pop("plan_holdout", False)
     t = times(m, **change)
+    if other:
+        t = replace(t, plan_base=tuple(m["sensitivity_only"]["holdout_plan"]))
     if limit:
         t = replace(t, push=tuple(x for x in t.push if x <= limit), notice=tuple(x for x in t.notice if x <= limit))
     return replace(t, plan_base=tuple(x * scale for x in t.plan_base), replan=tuple(x * scale for x in t.replan))
@@ -87,6 +99,7 @@ def one(job):
     else:
         options, service_change, change, _ = cases()[name]
         plan, world = synthetic(seed, m, **options)
+        plan = same_machines(ARMS[arm][0], plan)
         t = service(m, service_change)
     architecture, o = ARMS[arm]
     o = dict(o, rules=replace(o["rules"], **change))
@@ -106,6 +119,16 @@ def interval(values, seed=0, rounds=1000):
     n = len(values)
     means = sorted(sum(rng.choices(values, k=n)) / n for _ in range(rounds))
     return [means[int(0.025 * rounds)], means[int(0.975 * rounds) - 1]]
+
+
+LESS_IS_BETTER = {"reads", "pushes", "races", "hangs", "restricted_wait", "lost_checks"}
+
+
+def paired(one, other, key):
+    """Mean difference over common seeds. share_better: seeds in which `one` is better, ties not counted."""
+    d = [one[s][key] - other[s][key] for s in one if s in other and one[s][key] is not None and other[s][key] is not None]
+    sign = -1 if key in LESS_IS_BETTER else 1
+    return dict(mean=statistics.mean(d), ci95=interval(d), share_better=sum(sign * x > 0 for x in d) / len(d))
 
 
 def mean(rows, key):
@@ -130,11 +153,9 @@ def summarise(rows):
             e["groups_p5_p95"] = [groups[int(0.05 * len(rs))], groups[int(0.95 * len(rs)) - 1]]
             e["reads_per_batch_pooled"] = sum(r["reads"] for r in rs) / max(1, sum(r["published"] for r in rs))
             e["seeds"] = len(rs)
-            if arm != "distributed" and "distributed" in arms:
-                e["vs_distributed"] = {}
-                for k in ("published", "reads", "restricted_wait", "groups", "lost_checks", "lane_landings"):
-                    d = [by_seed[s][k] - arms["distributed"][s][k] for s in by_seed if by_seed[s][k] is not None and arms["distributed"][s][k] is not None]
-                    e["vs_distributed"][k] = dict(mean=statistics.mean(d), ci95=interval(d), share_better=sum(x > 0 for x in d) / len(d))
+            for name, base in (("vs_distributed", "distributed"), ("vs_keep", "distributed_keep")):
+                if arm not in (base, "distributed") and base in arms:
+                    e[name] = {k: paired(by_seed, arms[base], k) for k in ("published", "reads", "restricted_wait", "groups", "lost_checks", "lane_landings", "late_batches_hour")}
             out[case][arm] = e
     return out
 
@@ -163,7 +184,7 @@ def main():
                 print(rate, sorted((t for t in table if t["rate"] == rate), key=lambda t: -t["published"])[:4])
             return
         names = [f"replay_{REFERENCE}", f"replay_{HOLDOUT}"] if a.part == "backtest" else list(cases())
-        jobs = [(n, arm, 1000 + s) for n in names for s in range(a.seeds) for arm in (MAIN + ("distributed_keep",) if a.part == "backtest" else cases()[n][3])]
+        jobs = [(n, arm, 1000 + s) for n in names for s in range(a.seeds) for arm in (MAIN if a.part == "backtest" else cases()[n][3])]
         rows = list(pool.map(one, jobs, chunksize=50))
     with (a.out / f"{a.part}-trials.csv").open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["case", "arm", "seed", *METRICS], lineterminator="\n")

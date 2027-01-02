@@ -9,7 +9,7 @@ import heapq
 import itertools
 import math
 import random
-from bisect import bisect_right
+import zlib
 from collections import deque, namedtuple
 from dataclasses import dataclass, replace
 
@@ -17,6 +17,12 @@ from .landing_policy import Rules, Tally, landing
 
 View = namedtuple("View", "tip lane_at merger_at touched landed")
 LANE, MERGER = "lane", "merger"
+
+
+def touches(push, batch, p):
+    """Did this push change something the plan of this batch read? One fixed draw per pair, the same
+    for every architecture and for the real Git benchmark."""
+    return zlib.crc32(f"{push}/{batch}".encode()) / 2**32 < p
 
 
 class Clock:
@@ -75,7 +81,8 @@ class Times:
 
 @dataclass(frozen=True)
 class World:
-    external: tuple  # (time, kind, touches) of every other writer's push, sorted
+    external: tuple  # (time, kind) of every other writer's push, sorted
+    touch: float = 0.0  # chance that one push touches what the plan of one batch read
     hangs: tuple = ()  # (start, end): GitHub answers no push
     read_refusal: float = 0.0
     write_refusal: float = 0.0
@@ -87,17 +94,17 @@ class World:
 
 
 class Main:
-    def __init__(self, clock, world):
-        self.clock, self.pushes = clock, []  # (time, kind, commit time, writer)
-        self.times = []
-        self.touching = []
-        for t, kind, touches in world.external:
-            clock.at(t, self.add, kind, t, "external", touches)
+    def __init__(self, clock, world, seed):
+        self.clock, self.seed, self.touch = clock, seed, world.touch
+        self.pushes = []  # (time, kind, commit time, writer, name)
+        for i, (t, kind) in enumerate(world.external):
+            clock.at(t, self.add, kind, t, "external", f"{seed}:x{i}")
 
-    def add(self, kind, made, writer, touches=False):
-        self.pushes.append((self.clock.now, kind, made, writer))
-        self.times.append(self.clock.now)
-        self.touching.append(touches)
+    def add(self, kind, made, writer, name):
+        self.pushes.append((self.clock.now, kind, made, writer, name))
+
+    def touched(self, members, seen, upto):
+        return any(touches(p[4], b, self.touch) for p in self.pushes[seen:upto] for b in members)
 
     def newest(self, kind, upto):
         for i in range(upto - 1, max(-1, upto - 200), -1):
@@ -113,8 +120,8 @@ def inside(periods, t):
 class Driver:
     """Executes one landing generator on the event clock."""
 
-    def __init__(self, clock, main, world, times, rng, name):
-        self.clock, self.main, self.world = clock, main, world
+    def __init__(self, clock, main, world, times, rng, name, deadline=None):
+        self.clock, self.main, self.world, self.deadline = clock, main, world, deadline
         self.times, self.rng, self.name = times, rng, name
 
     def run(self, members, rules, tally, landed, crash_at=None, planned_at=None):
@@ -140,8 +147,12 @@ class Driver:
                     yield 1.0
                     continue
                 n = len(main.pushes)  # Git's first answer names the tip; objects and rebase follow
-                yield rng.choice(times.read)
-                touched = seen is not None and any(main.touching[seen:n])
+                took = rng.choice(times.read)
+                if self.deadline is not None and took > 60 and self.clock.now + 60 > self.deadline:
+                    value = "over"  # over 60 s means that a refusal is inside
+                    continue
+                yield took
+                touched = seen is not None and main.touched(members, seen, n)
                 seen = n
                 tip_made = self.clock.now
                 value = View(n, main.newest(LANE, n), main.newest(MERGER, n), touched, on_main)
@@ -164,7 +175,7 @@ class Driver:
                     other = {p[3] for p in main.pushes[op[1].tip:]}
                     value = "race_external" if any(str(w).startswith("external") for w in other) else "race_internal"
                 else:
-                    main.add(LANE, tip_made, self.name)
+                    main.add(LANE, tip_made, self.name, f"{main.seed}:{members[0]}")
                     landed(members)
                     on_main = True
                     value = "lost" if rng.random() < world.lost_answer else "ok"
@@ -182,6 +193,7 @@ class Plan:
     arrivals: tuple = ()  # (time, machine, batch id): the batch is checked at that time
     checks: tuple = ()  # per machine: ((duration, passed), ...), taken one after another
     stop_checking: float = math.inf
+    deadlines: tuple = ()  # per machine: a read of main refused after this time ends its landing
 
 
 def percentile(values, q):
@@ -198,9 +210,9 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
     absorb (publisher only): the site lanes hand their claims to the same publisher.
     """
     clock = Clock()
-    main = Main(clock, world)
+    main = Main(clock, world, seed)
     tally = Tally()
-    checked, done, lost, rechecks = {}, {}, 0, 0
+    checked, checked_at, done, lost, rechecks = {}, {}, {}, 0, 0
     first_checked = {}
     blocked = [0.0] * plan.machines
     counter = itertools.count(1_000_000)
@@ -216,7 +228,7 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
             done[b] = clock.now
 
     def accept(b):
-        checked[b] = clock.now
+        checked[b] = checked_at[b] = clock.now
         if isinstance(b, tuple):
             return
         first_checked.setdefault(b, clock.now)
@@ -225,6 +237,9 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
         return random.Random(":".join(map(str, (seed, *key))))
 
     crash_at, back_at = world.outage or (None, None)
+
+    def down():
+        return crash_at is not None and crash_at <= clock.now < back_at
 
     def forget(members, requeue):
         """A group given up without `keep`: its checks are gone and are made again."""
@@ -241,7 +256,7 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
 
         def land(m, members):
             start = clock.now
-            driver = Driver(clock, main, world, times, rng[m], m)
+            driver = Driver(clock, main, world, times, rng[m], m, plan.deadlines[m] if plan.deadlines else None)
             ok = yield from driver.run(members, rules, tally, landed, crash_at if m == 0 else None)
             tally.busy += clock.now - start
             blocked[m] += clock.now - start
@@ -258,6 +273,9 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
                 while len(group) < rules.group_max and clock.now < due:
                     clock.at(due, bells[m].fire)
                     yield bells[m]
+                if m == 0 and down():
+                    yield back_at - clock.now
+                    continue
                 members = [group.popleft() for _ in range(min(len(group), rules.group_max))]
                 ok = yield from land(m, members)
                 if ok is True:
@@ -265,7 +283,16 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
                 if rules.keep and ok is False:
                     group.extendleft(reversed(members))
                 else:
-                    forget(members, lambda b: clock.at(clock.now + rules.retry_after + recheck_s, arrive, m, b) or True)
+                    forget(members, lambda b: again_later(m, b))
+
+        def again_later(m, b):  # upstream's retry time counts from the start of the check
+            clock.at(max(clock.now, checked_at[b] - recheck_s + rules.retry_after) + recheck_s, arrive, m, b)
+            return True
+
+        def crash():  # whatever shard 0 had checked and not landed was on its disk only
+            waiting = list(queues[0])
+            queues[0].clear()
+            forget(waiting, lambda b: again_later(0, b))
 
         def arrive(m, b):
             accept(b)
@@ -278,7 +305,7 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
             took_by = {}
 
             def again(b):
-                heapq.heappush(retry, (clock.now + rules.retry_after, b))
+                heapq.heappush(retry, (max(clock.now, checked_at[b] - took_by[b] + rules.retry_after), b))
                 return True
 
             crashed = False
@@ -318,6 +345,8 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
 
         for m in range(plan.machines):
             clock.spawn(shard(m) if plan.checks else lander(m))
+        if crash_at is not None and not plan.checks:
+            clock.at(crash_at, crash)
     else:
         queue, bell = deque(), Event(clock)
         rng = rng_for("land", "publisher")
@@ -339,18 +368,26 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
                 if queue:
                     return [queue.popleft() for _ in range(min(len(queue), rules.group_max))]
 
-        def is_down():
-            return crash_at is not None and crash_at <= clock.now < back_at
+        def crash():  # plans were in memory, the queue was not
+            while ready:
+                queue.extendleft(reversed(ready.pop()[0]))
+
+        if crash_at is not None:
+            clock.at(crash_at, crash)
 
         def planner(k):
             draw = rng_for("plan", k)
             while True:
-                if is_down():
+                if down():
                     yield back_at - clock.now
                 members = yield from due_group()
+                if down():
+                    queue.extendleft(reversed(members))
+                    continue
                 began = clock.now
                 version = len(main.pushes)
                 tally.reads += 1
+                yield draw.choice(times.read)
                 yield draw.choice(times.plan_base) + times.plan_member * len(members)
                 if crash_at is not None and began <= crash_at <= clock.now:
                     queue.extendleft(reversed(members))
@@ -362,18 +399,23 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
         def publisher():
             driver = Driver(clock, main, world, times, rng, "publisher")
             while True:
-                if is_down():
+                if down():
                     yield back_at - clock.now
                 version = None
                 if planners:
                     while not ready:
                         yield ready_bell
+                    if down():
+                        continue
                     members, version = ready.popleft()
                     while ready and len(members) + len(ready[0][0]) <= rules.group_max:
                         more, old = ready.popleft()
                         members, version = members + more, min(version, old)
                 else:
                     members = yield from due_group()
+                    if down():
+                        queue.extendleft(reversed(members))
+                        continue
                 start = clock.now
                 ok = yield from driver.run(members, rules, tally, landed, crash_at, version)
                 tally.busy += clock.now - start
@@ -449,6 +491,9 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
         lane_landings=len(lane_waits), lane_reads=lane_tally.reads, lane_pushes=lane_tally.pushes,
         lane_wait_p50=percentile(lane_waits, 0.5), lane_wait_p95=percentile(lane_waits, 0.95),
         queue_end=len(first_checked) - len(done),
+        # Second half only, free of the empty start: does the backlog still grow, and how much gets through?
+        queue_growth_hour=(sum(t > h / 2 for t in first_checked.values()) - sum(t > h / 2 for t in done.values())) / (hours / 2),
+        late_batches_hour=sum(t > h / 2 for t in done.values()) / (hours / 2),
     )
 
 

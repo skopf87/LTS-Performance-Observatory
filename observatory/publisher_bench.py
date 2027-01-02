@@ -31,7 +31,7 @@ from urllib.parse import urlsplit
 
 from .landing_lab import Backend, require, run
 from .landing_policy import Rules, Tally, landing
-from .landing_sim import LANE, MERGER, View, inside
+from .landing_sim import LANE, MERGER, View, inside, touches
 from .publisher_store import Store
 
 FILLER = 400
@@ -190,25 +190,27 @@ class Machine:
         """One merge commit per member on `base`, second parent the member's head. One Git process
         whatever the size, so that a large group does not pay for the compressed clock."""
         feed, parent = [], base
+        # Like any push, this one may change what somebody else's plan has read.
+        cfg, name, now = self.cfg, f"{self.cfg['seed']}:{members[0]}", self.now()
+        hit = [b for t, _, b in cfg["arrivals"] if t <= now and b not in members and touches(name, b, cfg["world"]["touch"])]
         for i, b in enumerate(members, 1):
             item = self.cfg["batches"][str(b)]
             text = f"{self.kind} {b} @{self.now():.3f} by {self.name}"
             feed.append(
                 f"commit refs/lab/chain\nmark :{i}\ncommitter lab <lab@localhost> {int(time.time())} +0000\n"
-                f"data {len(text)}\n{text}\nfrom {parent}\nmerge {item['head']}\nM 100644 {item['proof']} proofs/p{b}\n\n"
+                f"data {len(text)}\n{text}\nfrom {parent}\nmerge {item['head']}\nM 100644 {item['proof']} proofs/p{b}\n"
+                + "".join(f"M 100644 inline deps/d{x}\ndata {len(f'{x}:{name}')}\n{x}:{name}\n" for x in (hit if i == 1 else ())) + "\n"
             )
             parent = f":{i}"
         git(self.clone, "fast-import", "--quiet", "--force", "--date-format=raw", body="".join(feed).encode())
         return git(self.clone, "rev-parse", "refs/lab/chain")
 
     def recheck(self, batch, dep):
-        """The synthetic checker again, on the dependency now on main, at the calibrated cost."""
-        t = time.time()
+        """The synthetic checker again, on the dependency now on main. Its time is in `replan`."""
         value = git(self.clone, "cat-file", "blob", dep)
         require(value.split(":")[0] == str(batch), (batch, value))
         self.rechecks += 1
         self.deps[batch] = dep
-        self.sleep_until(t + self.cfg["recheck"] / self.cfg["scale"])
         with open(Path(self.cfg["root"]) / "checks.log", "a") as f:
             f.write(json.dumps([batch, dep, self.name]) + "\n")
 
@@ -331,7 +333,22 @@ def shard_main(cfg, m, out):
     again, group, done, tips = [], [], [], []
     outage = cfg["world"]["outage"] if m == 0 else None
     me.crash_at = outage[0] if outage else None
-    horizon, lost = cfg["horizon"], 0
+    horizon, lost, checked_at = cfg["horizon"], 0, {}
+
+    def forget(batches):
+        """Their checks are gone; upstream's retry time counts from the start of the check."""
+        nonlocal lost
+        lost += len(batches)
+        for b in batches:
+            me.deps.pop(b, None)
+            again.append((max(me.now(), checked_at[b] - cfg["recheck"] + rules.retry_after) + cfg["recheck"], b))
+        again.sort()
+
+    def landed(tip):
+        while (state := on_main(me, tip)) is None:  # refused: not knowing is not "no"
+            time.sleep(60 / cfg["scale"])
+        return state
+
     wait_start(cfg)
     while me.now() < horizon:
         now = me.now()
@@ -340,12 +357,11 @@ def shard_main(cfg, m, out):
                 b = source.pop(0)[1]
                 me.deps.setdefault(b, cfg["batches"][str(b)]["dep"])
                 group.append((now, b))
+                checked_at[b] = now
         if me.crash_at is not None and now >= me.crash_at:  # down between two landings
             me.crash_at = None
             time.sleep(max(0, (outage[1] - now) / cfg["scale"]))
-            lost += len(group)
-            again += [(me.now() + rules.retry_after + cfg["recheck"], b) for _, b in group]
-            again.sort()
+            forget([b for _, b in group])
             group = []
             continue
         due = group and (len(group) >= rules.group_max or now - group[0][0] >= rules.group_wait)
@@ -359,13 +375,13 @@ def shard_main(cfg, m, out):
             time.sleep(max(0, (outage[1] - me.now()) / cfg["scale"]))
             ok = False
             members, group = members + [b for _, b in group], []
-            landed = next((ms for old, ms in reversed(tips) if on_main(me, old)), [])
-            done += landed
-            members = [b for b in members if b not in landed]
+            found = next((ms for old, ms in reversed(tips) if landed(old)), [])
+            done += found
+            members = [b for b in members if b not in found]
             tips.clear()
         if not ok:  # group_took_late / late_look
             for old, ms in reversed(tips):
-                if ms == members and on_main(me, old):
+                if ms == members and landed(old):
                     ok = True
                     break
         tips.clear()
@@ -376,11 +392,7 @@ def shard_main(cfg, m, out):
         elif rules.keep:
             group = [(now, b) for b in members] + group
         else:
-            lost += len(members)
-            for b in members:
-                me.deps.pop(b, None)
-            again += [(me.now() + rules.retry_after + cfg["recheck"], b) for b in members]
-            again.sort()
+            forget(members)
     out.put(me.report(done=done, lost=lost))
 
 
@@ -402,6 +414,9 @@ def checker_main(cfg, m, out):
         with open(part, "rb") as f:
             os.fsync(f.fileno())
         os.replace(part, final)
+        folder = os.open(spool, os.O_RDONLY)
+        os.fsync(folder)
+        os.close(folder)
         size += final.stat().st_size
         require(store.submit(b, item["head"], f"proofs/p{b}", item["proof"], f"deps/d{b}", item["dep"], me.name, t), "lost submit")
         costs.append(time.time() - began)
@@ -457,7 +472,7 @@ def publisher_main(cfg, out):
             if not rows:
                 return
             me.tally.reads += 1
-            cost = me.rng.choice(cfg["times"]["plan_base"]) + cfg["times"]["plan_member"] * len(rows)
+            cost = me.rng.choice(cfg["times"]["read"]) + me.rng.choice(cfg["times"]["plan_base"]) + cfg["times"]["plan_member"] * len(rows)
             slot = [rows, now + cost, None]
             slots.append(slot)
             # Beside the landing, as a planning process of its own would read: it must not delay a push.
@@ -550,7 +565,7 @@ def external_main(cfg, out):
     remote, made, retries = cfg["remote"], 0, 0
     env = dict(GIT_INDEX_FILE=str(repo / "x.index"))
     wait_start(cfg)
-    for i, (t, kind, target) in enumerate(cfg["external"]):
+    for i, (t, kind, targets) in enumerate(cfg["external"]):
         left = cfg["t0"] + t / cfg["scale"] - time.time()
         if left > 0:
             time.sleep(left)
@@ -558,9 +573,9 @@ def external_main(cfg, out):
             git(repo, "fetch", "-q", "--no-tags", remote, "+refs/heads/main:refs/lab/live")
             live = git(repo, "rev-parse", "refs/lab/live")
             git(repo, "read-tree", live, **env)
-            path, text = (f"deps/d{target}", f"{target}:{i + 1}") if target is not None else (f"other/x{i}", f"x{i}")
-            blob = git(repo, "hash-object", "-w", "--stdin", body=text.encode())
-            git(repo, "update-index", "--add", "--cacheinfo", f"100644,{blob},{path}", **env)
+            for path, text in [(f"other/x{i}", f"x{i}")] + [(f"deps/d{b}", f"{b}:x{i}") for b in targets]:
+                blob = git(repo, "hash-object", "-w", "--stdin", body=text.encode())
+                git(repo, "update-index", "--add", "--cacheinfo", f"100644,{blob},{path}", **env)
             lag = cfg["times"]["lane_lag"] if kind == LANE else 0
             tip = git(repo, "commit-tree", git(repo, "write-tree", **env), "-p", live, "-m", f"[{'site' if kind == LANE else 'merge'}] ext{i} @{t - lag:.3f} by outside")
             p = run(["push", "-q", remote, f"{tip}:refs/heads/main"], repo, check=False)
@@ -613,7 +628,7 @@ def audit(cfg):
 
 
 def bench(architecture, spec):
-    """spec: machines, horizon, arrivals [(t, machine, batch)], external [(t, kind, batch|None)], world, times, rules, scale, seed."""
+    """spec: machines, horizon, arrivals [(t, machine, batch)], external [(t, kind, touched batches)], world, times, rules, scale, seed."""
     with tempfile.TemporaryDirectory(prefix="publisher-bench-") as root:
         root = Path(root)
         remote = root / "r.git"

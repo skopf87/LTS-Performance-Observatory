@@ -73,7 +73,7 @@ def landing(members, rules, rng, tally, clock, planned=False):
     `planned`: the group was planned before (a publisher that plans ahead); it is still made
     again when main touched what the plan read. `clock()` is the driver's time. Operations and their results:
       ("sleep", seconds)
-      ("read",)        -> None when refused, else a view with .tip, .lane_at (newest
+      ("read",)        -> None when refused, "over" when refused past the job's deadline, else a view with .tip, .lane_at (newest
                           batch/site commit time), .merger_at, .touched (the plan must be remade) and
                           .landed (an earlier push of this landing is in main's history)
       ("plan", members, again)  again: made before, on an older main
@@ -81,7 +81,7 @@ def landing(members, rules, rng, tally, clock, planned=False):
       ("probe",)       -> True when our tip is on main
     """
     attempts = plans = refused_in_row = 0
-    refused_wait = yielded = 0.0
+    refused_wait = 0.0
     yield_from = None
     last_look = None
     seen_merger = None
@@ -93,6 +93,8 @@ def landing(members, rules, rng, tally, clock, planned=False):
         look = clock()
         tally.reads += 1
         view = yield ("read",)
+        if view == "over":  # refused after the loop's deadline: given up at once
+            break
         if view is None:
             tally.read_refusals += 1
             refused_in_row += 1
@@ -132,11 +134,10 @@ def landing(members, rules, rng, tally, clock, planned=False):
                 open_until = last_look + rules.opening if fresh and seen_merger is not None else -1.0
                 seen_merger = view.merger_at
             last_look = look
-            if now >= open_until and yielded < rules.yield_cap:
-                if yield_from is None:
-                    yield_from = now
+            if yield_from is None and now >= open_until:
+                yield_from = now
+            if now >= open_until and now - yield_from < rules.yield_cap:  # wall time since the first yield
                 yield ("sleep", rules.yield_slice)
-                yielded = clock() - yield_from
                 tally.yield_wait += clock() - now
                 attempts -= 1
                 continue

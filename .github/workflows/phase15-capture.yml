@@ -2,10 +2,6 @@ name: Phase 15 explicit bounded capture
 # One-off REST capture for calibration. Not scheduled; GET only; stops at the first 403/429.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-e5wtds]
-    paths:
-      - .github/workflows/phase15-capture.yml
 permissions:
   contents: read
 jobs:

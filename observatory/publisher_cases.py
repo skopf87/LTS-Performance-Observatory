@@ -3,7 +3,7 @@
 from dataclasses import asdict, replace
 
 from .landing_policy import Rules
-from .landing_sim import LANE
+from .landing_sim import LANE, touches
 
 UPSTREAM = Rules()
 
@@ -19,14 +19,24 @@ ARMS = {
 }
 
 
+def same_machines(architecture, plan):
+    """The publisher needs a machine of its own: with N in all, N - 1 are left for checking."""
+    if architecture == "distributed":
+        return plan
+    if plan.machines < 2:
+        raise ValueError("a separate publisher needs a second machine")
+    n = plan.machines - 1
+    return replace(plan, machines=n, arrivals=tuple((t, m % n, b) for t, m, b in plan.arrivals), checks=plan.checks[:n])
+
+
 def bench_spec(plan, world, times, arm, seed, scale, recheck, case=""):
     """The simulation's inputs, turned into the input of publisher_bench.bench."""
-    import random
-
     architecture, options = ARMS[arm] if isinstance(arm, str) else arm
-    pick = random.Random(f"touch:{seed}")
-    ids = [b for _, _, b in plan.arrivals]
-    external = [(t, kind, pick.choice(ids) if touches and ids else None) for t, kind, touches in world.external if t < plan.horizon]
+    plan = same_machines(architecture, plan)
+    external = [
+        (t, kind, [b for at, _, b in plan.arrivals if at <= t and touches(f"{seed}:x{i}", b, world.touch)])
+        for i, (t, kind) in enumerate(world.external) if t < plan.horizon
+    ]
     lanes, n = [], 10_000_000
     for claims in world.lanes:
         lanes.append([(t, n + i) for i, t in enumerate(claims) if t < plan.horizon])
@@ -35,11 +45,11 @@ def bench_spec(plan, world, times, arm, seed, scale, recheck, case=""):
     return architecture, dict(
         machines=plan.machines, horizon=plan.horizon, arrivals=[list(a) for a in plan.arrivals], external=external, lanes=lanes,
         world=dict(
-            blackouts=world.blackouts, hangs=world.hangs, read_refusal=world.read_refusal, write_refusal=world.write_refusal,
+            touch=world.touch, blackouts=world.blackouts, hangs=world.hangs, read_refusal=world.read_refusal, write_refusal=world.write_refusal,
             write_hang=world.write_hang, lost_answer=world.lost_answer, outage=world.outage,
         ),
         times=asdict(times), rules=asdict(rules), planners=options.get("planners", 0), scale=scale, seed=seed, recheck=recheck, case=case,
     )
 
 
-__all__ = ["ARMS", "LANE", "UPSTREAM", "bench_spec"]
+__all__ = ["ARMS", "LANE", "UPSTREAM", "bench_spec", "same_machines"]

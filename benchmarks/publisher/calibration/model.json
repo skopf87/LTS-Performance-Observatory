@@ -354,27 +354,51 @@
    ]
   ],
   "plan": [
-   53,
-   272,
-   158,
-   188,
-   168,
-   386,
-   257,
-   246,
-   240,
-   332,
-   346,
-   333,
-   452,
-   469,
-   1440,
-   1668,
-   2332,
-   2531,
-   2848,
-   2860
+   10,
+   229,
+   116,
+   146,
+   125,
+   344,
+   214,
+   203,
+   198,
+   289,
+   303,
+   290,
+   409,
+   426,
+   1398,
+   1625,
+   2290,
+   2488,
+   2805,
+   2817
   ],
+  "plan_slope": {
+   "groups": 14,
+   "sizes": [
+    1,
+    1,
+    2,
+    2,
+    2,
+    3,
+    4,
+    4,
+    4,
+    5,
+    6,
+    6,
+    7,
+    9
+   ],
+   "seconds_per_member": -6.9,
+   "ci95": [
+    -33.8,
+    12.1
+   ]
+  },
   "replan": [
    1.0,
    1.8,
@@ -420,6 +444,7 @@
   ],
   "hang_share_outside": 0.094,
   "touch_share": 0.0777,
+  "touch_per_member": 0.0167,
   "outside_lane_share": 0.4898,
   "write_refusal": 0.0123
  },
@@ -436,9 +461,23 @@
    "lane_lag_s: median of 24 outside [site] pushes, commit time to push time",
    "read: lost race to the next main_moved, all values. About 100-200 s: one refused read with its pause; over 1,000 s: a Git read that never answered",
    "read_refusal: refused reads are silent in the logs; they are inside `read` and `plan`, so the rate added in experiments comes on top",
-   "plan: midpoint of plan_bounds; the second read is inside; whether a central publisher would see the same is unknown",
+   "plan: midpoint of plan_bounds less the two reads inside. Only groups during whose planning main moved are seen, which favours long plans; whether a central publisher would see the same is unknown",
    "replan: touching main_moved to the next message, less the usual read; an upper bound, since it may contain the next push",
    "push: read answered to push answered, landed or cannot-lock. notice: the same for fetch-first refusals"
+  ]
+ },
+ "sensitivity_only": {
+  "holdout_plan": [
+   36,
+   14,
+   34,
+   74,
+   102,
+   140,
+   290,
+   236,
+   1563,
+   1833
   ]
  }
 }

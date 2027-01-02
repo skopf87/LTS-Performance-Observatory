@@ -83,6 +83,7 @@ class Times:
 class World:
     external: tuple  # (time, kind) of every other writer's push, sorted
     touch: float = 0.0  # chance that one push touches what the plan of one batch read
+    touch_claims: bool = False  # site claims too? Not observed; the Git benchmark's claims read nothing
     hangs: tuple = ()  # (start, end): GitHub answers no push
     read_refusal: float = 0.0
     write_refusal: float = 0.0
@@ -95,7 +96,7 @@ class World:
 
 class Main:
     def __init__(self, clock, world, seed):
-        self.clock, self.seed, self.touch = clock, seed, world.touch
+        self.clock, self.seed, self.touch, self.claims = clock, seed, world.touch, world.touch_claims
         self.pushes = []  # (time, kind, commit time, writer, name)
         for i, (t, kind) in enumerate(world.external):
             clock.at(t, self.add, kind, t, "external", f"{seed}:x{i}")
@@ -104,7 +105,7 @@ class Main:
         self.pushes.append((self.clock.now, kind, made, writer, name))
 
     def touched(self, members, seen, upto):
-        return [b for b in members if any(touches(p[4], b, self.touch) for p in self.pushes[seen:upto])]
+        return [b for b in members if (self.claims or not isinstance(b, tuple)) and any(touches(p[4], b, self.touch) for p in self.pushes[seen:upto])]
 
     def newest(self, kind, upto):
         for i in range(upto - 1, max(-1, upto - 200), -1):
@@ -153,11 +154,13 @@ class Driver:
                     continue
                 yield took
                 touched = main.touched(members, seen, n) if seen is not None else []
+                if n != seen or tip_made is None:  # group_rebase; on an unmoved main the commits keep their time
+                    tip_made = self.clock.now
                 seen = n
-                tip_made = self.clock.now
                 value = View(n, main.newest(LANE, n), main.newest(MERGER, n), touched, on_main)
             elif op[0] == "plan":
                 yield rng.choice(times.replan if op[2] else times.plan_base) + times.plan_member * len(members)
+                tip_made = self.clock.now
             elif op[0] == "push":
                 start = self.clock.now
                 if inside(world.hangs, start) or rng.random() < world.write_hang:
@@ -431,12 +434,9 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
                 if len(members) < len(whole):
                     queue.extendleft(b for b in reversed(whole) if b not in members)
                     bell.fire()
-                if ok is not True:  # persistent: nothing is checked again
-                    if planners and ok is False:
-                        ready.appendleft((members, len(main.pushes)))
-                    else:
-                        queue.extendleft(reversed(members))
-                        bell.fire()
+                if ok is not True:  # persistent: nothing is checked again, but the plan is made anew
+                    queue.extendleft(reversed(members))
+                    bell.fire()
 
         def shard(m):
             for took, passed in plan.checks[m]:

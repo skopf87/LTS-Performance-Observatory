@@ -143,6 +143,8 @@ class Machine:
         self.clone = Path(cfg["root"]) / f"clone-{name}.git"
         git(cfg["root"], "init", "-q", "--bare", str(self.clone))
         (self.clone / "objects/info/alternates").write_text(cfg["seed_objects"] + "\n")
+        for key in ("gc.auto", "maintenance.auto"):  # no background process that outlives the trial
+            git(self.clone, "config", key, "0")
         self.url = f"http://127.0.0.1:{cfg['port']}/r.git"
         self.index = self.clone / "lab.index"
         self.rng = random.Random(f"{cfg['seed']}:{name}")
@@ -186,16 +188,17 @@ class Machine:
     def dep_of(self, commit, batch):
         return git(self.clone, "rev-parse", f"{commit}:deps/d{batch}")
 
-    def chain(self, members, base):
-        """One merge commit per member on `base`, second parent the member's head. One Git process
-        whatever the size, so that a large group does not pay for the compressed clock."""
+    def chain(self, members, base, made):
+        """One merge commit per member on `base`, second parent the member's head, dated `made`: upstream
+        commits when its read or plan ends, and the gap of everybody else counts from that time. One Git
+        process whatever the size, so that a large group does not pay for the compressed clock."""
         feed, parent = [], base
         # Like any push, this one may change what somebody else's plan has read.
         cfg, name, now = self.cfg, f"{self.cfg['seed']}:{members[0]}", self.now()
         hit = [b for t, _, b in cfg["arrivals"] if t <= now and b not in members and touches(name, b, cfg["world"]["touch"])]
         for i, b in enumerate(members, 1):
             item = self.cfg["batches"][str(b)]
-            text = f"{self.kind} {b} @{self.now():.3f} by {self.name}"
+            text = f"{self.kind} {b} @{made:.3f} by {self.name}"
             feed.append(
                 f"commit refs/lab/chain\nmark :{i}\ncommitter lab <lab@localhost> {int(time.time())} +0000\n"
                 f"data {len(text)}\n{text}\nfrom {parent}\nmerge {item['head']}\nM 100644 {item['proof']} proofs/p{b}\n"
@@ -260,7 +263,7 @@ class Machine:
                     touched = [b for b in members if b in self.deps and self.dep_of(live, b) != self.deps[b]]
                     rest = [b for b in members if b not in touched]
                     if not touched or rules.split and rest:
-                        tip = self.chain(rest, live)  # group_rebase
+                        tip = self.chain(rest, live, max(self.now(), (began + took - cfg["t0"]) * scale))  # group_rebase
                     self.raw["chain"].append(time.time() - t)
                 base = live
                 self.sleep_until(began + took)
@@ -270,9 +273,10 @@ class Machine:
                 for b in members:
                     self.renew(b, base)
                 began = time.time()
-                tip = self.chain(members, base)
+                took = (rng.choice(times["replan" if op[2] else "plan_base"]) + times["plan_member"] * len(members)) / scale
+                tip = self.chain(members, base, max(self.now(), (began + took - cfg["t0"]) * scale))
                 self.raw["chain"].append(time.time() - began)
-                self.sleep_until(began + (rng.choice(times["replan" if op[2] else "plan_base"]) + times["plan_member"] * len(members)) / scale)
+                self.sleep_until(began + took)
             elif op[0] == "push":
                 window = min(rng.choice(times["push"]), rules.push_cut) / scale
                 notice = min(rng.choice(times["notice"]) / scale, window)
@@ -572,6 +576,8 @@ def external_main(cfg, out):
     repo = Path(cfg["root"]) / "external.git"
     git(cfg["root"], "init", "-q", "--bare", str(repo))
     (repo / "objects/info/alternates").write_text(cfg["seed_objects"] + "\n")
+    for key in ("gc.auto", "maintenance.auto"):
+        git(repo, "config", key, "0")
     remote, made, retries = cfg["remote"], 0, 0
     env = dict(GIT_INDEX_FILE=str(repo / "x.index"))
     wait_start(cfg)

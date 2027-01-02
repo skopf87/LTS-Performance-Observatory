@@ -5,7 +5,7 @@ import sys
 import unittest
 from dataclasses import replace
 
-from observatory import landing_model, publisher_campaign, publisher_experiments
+from observatory import landing_model, landing_sim, publisher_campaign, publisher_experiments
 from observatory.landing_policy import Rules, Tally, landing
 from observatory.landing_sim import LANE, Plan, Times, View, World, simulate
 from observatory.publisher_cases import ARMS, bench_spec
@@ -103,6 +103,33 @@ class Model(unittest.TestCase):
         self.assertEqual((r["published"], r["lost_checks"]), (3, 1))
         r = simulate("single", plan, world, FAST, 1, planners=2)
         self.assertEqual((r["published"], r["lost_checks"]), (3, 0))
+
+    def test_a_group_given_up_by_the_publisher_is_planned_again_at_full_cost(self):
+        slow = replace(FAST, plan_base=(1000,))
+        plan = Plan(1, 6000, arrivals=((0.0, 0, 1), (0.0, 0, 2)))
+        pushes = tuple((30.0 * i, "other") for i in range(1, 200))
+        r = simulate("single", plan, World(pushes, touch=1.0), slow, 1, planners=1)
+        self.assertEqual(r["published"], 0)
+        self.assertIn(r["abandoned_groups"], range(2, 6))  # one full plan of 1,000 s before each
+
+    def test_commits_keep_their_time_while_main_does_not_move(self):
+        # The gap of everybody else counts from the commit, which upstream makes again only on a new main.
+        clock = landing_sim.Clock()
+        main = landing_sim.Main(clock, World(()), 1)
+        main.add(LANE, 0.0, "other", "x")
+        driver = landing_sim.Driver(clock, main, World(()), FAST, random.Random(1), "me")
+        clock.spawn(driver.run([1], Rules(), Tally(), lambda members: None, None, 1))
+        clock.run(1000)
+        pushed, _, made, *_ = main.pushes[-1]
+        self.assertEqual(made, 5)  # the end of the first read, not of the one after the gap
+        self.assertGreater(pushed, 150)
+
+    def test_claims_are_touched_only_when_asked(self):
+        for claims, want in ((False, [1]), (True, [1, ("claim", 0, 5)])):
+            clock = landing_sim.Clock()
+            main = landing_sim.Main(clock, World(((1.0, LANE),), touch=1.0, touch_claims=claims), 1)
+            clock.run(2)
+            self.assertEqual(main.touched([1, ("claim", 0, 5)], 0, 1), want)
 
     def test_undisturbed_arms_publish_everything(self):
         plan = Plan(3, 4 * 3600, arrivals=arrivals(30))

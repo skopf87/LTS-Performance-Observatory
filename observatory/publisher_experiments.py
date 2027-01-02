@@ -70,6 +70,7 @@ def cases():
     for s in (300, 1800, 7200):
         c[f"long_outage_{s}"] = (dict(rate=22, horizon=12 * HOUR, outage=(4 * HOUR, 4 * HOUR + s)), {}, {}, MAIN)
     c["no_touch"] = (dict(rate=22, touch=0.0), {}, {}, MAIN)
+    c["claims_touched"] = (dict(rate=22, touch_claims=True), {}, {}, MAIN)
     c["no_hangs"] = (dict(rate=22, hangs=None, write_hang=0.0), {}, {}, MAIN)
     c["stuck_reads"] = (dict(rate=22), dict(reads="git"), {}, MAIN)
     c["lanes_fixed"] = (dict(rate=22, lanes="fixed"), {}, {}, MAIN)

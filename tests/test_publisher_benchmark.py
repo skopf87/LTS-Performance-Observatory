@@ -96,6 +96,14 @@ class Model(unittest.TestCase):
         self.assertIn(left, range(0, 15))  # unanswered when the time budget ended
         return left
 
+    def test_a_crash_while_a_group_waits_loses_only_memory(self):
+        plan = Plan(2, 6 * 3600, arrivals=((100.0, 0, 1), (4000.0, 1, 2), (9000.0, 0, 3)))
+        world = World((), outage=(500, 800))
+        r = simulate("distributed", plan, world, FAST, 1)
+        self.assertEqual((r["published"], r["lost_checks"]), (3, 1))
+        r = simulate("single", plan, world, FAST, 1, planners=2)
+        self.assertEqual((r["published"], r["lost_checks"]), (3, 0))
+
     def test_undisturbed_arms_publish_everything(self):
         plan = Plan(3, 4 * 3600, arrivals=arrivals(30))
         for architecture, options in ARMS.values():
@@ -119,7 +127,7 @@ class RealGit(unittest.TestCase):
         return bench_spec(plan, World(external, touch=0.1, lanes=((200.0, 700.0),), **world), FAST, arm, 1, 100, 20)
 
     def test_both_architectures_publish_each_batch_once(self):
-        for arm, world in (("distributed", dict(outage=(250, 500))), ("single", dict(outage=(500, 700), lost_answer=0.3)), ("single_split", dict(write_refusal=0.2, read_refusal=0.2)), ("distributed_split", {})):
+        for arm, world in (("distributed", dict(outage=(250, 500))), ("single", dict(outage=(500, 700), lost_answer=0.3)), ("single_all_split", dict(write_refusal=0.2, read_refusal=0.2)), ("distributed_split", {})):
             with self.subTest(arm=arm):
                 r = bench(*self.spec(arm, **world))
                 self.assertEqual([r[k] for k in publisher_campaign.SAFETY], [0, 0, 0, 0])

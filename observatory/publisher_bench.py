@@ -400,15 +400,17 @@ def shard_main(cfg, m, out):
     out.put(me.report(done=done, lost=lost))
 
 
-def checker_main(cfg, m, out):
-    """Single publisher: a checker hands over the verdict and a bundle, then goes on checking."""
-    me = Machine(cfg, f"m{m}")
+def checker_main(cfg, m, out, work=None):
+    """Single publisher: a checker hands over the verdict and a bundle, then goes on checking.
+    With `work`, an outside site lane does the same with its claims."""
+    me = Machine(cfg, f"lane{m}" if work else f"m{m}")
+    arrivals = [(t, m, b) for t, b in work] if work else cfg["arrivals"]
     store = Store(Path(cfg["root"]) / "queue.db")
     spool = Path(cfg["root"]) / "spool"
     costs, size = [], 0
     wait_start(cfg)
-    for t, s, b in cfg["arrivals"]:
-        if s != m:
+    for t, s, b in arrivals:
+        if s != m or t >= cfg["horizon"]:
             continue
         me.sleep_until(cfg["t0"] + t / cfg["scale"])
         began, item = time.time(), cfg["batches"][str(b)]
@@ -493,7 +495,8 @@ def publisher_main(cfg, out):
                 git(me.clone, "fetch", "-q", "--no-tags", str(spool / f"{r['pr']}.bundle"), f"refs/heads/b{r['pr']}:refs/heads/b{r['pr']}")
                 require(git(me.clone, "rev-parse", f"refs/heads/b{r['pr']}") == r["head"], "bundle differs from the receipt")
                 got.add(r["pr"])
-            me.deps.setdefault(r["pr"], r["dep_blob"])
+            if r["dep_blob"]:  # site claims carry none
+                me.deps.setdefault(r["pr"], r["dep_blob"])
 
     busy = set()
     while me.now() < horizon:
@@ -545,7 +548,7 @@ def publisher_main(cfg, out):
             store.resolve(epoch, open_attempt[0], True, me.now())
         elif open_attempt:
             recover()
-    out.put(me.report(done=[r["pr"] for r in store.batches("published")], lost=0, recover_s=restart_s, queue=samples[:: max(1, len(samples) // 400)]))
+    out.put(me.report(done=[r["pr"] for r in store.batches("published") if r["dep_blob"]], lost=0, recover_s=restart_s, queue=samples[:: max(1, len(samples) // 400)]))
 
 
 def lane_main(cfg, k, out):
@@ -611,7 +614,7 @@ def audit(cfg):
     log = Path(cfg["root"]) / "checks.log"
     if log.exists():
         checked |= {(b, dep) for b, dep, _ in map(json.loads, log.read_text().splitlines())}
-    published, duplicates, stale, outside, claims = {}, 0, 0, 0, 0
+    published, claimed_at, duplicates, stale, outside, claims = {}, {}, 0, 0, 0, 0
     landings = []
     lines = git(remote, "log", "--first-parent", "--reverse", "--format=%H|%P|%s", "main").splitlines()[1:]
     for line in lines:
@@ -622,16 +625,17 @@ def audit(cfg):
             outside += 1
             continue
         b = heads[second[0]]
-        duplicates += b in published
+        duplicates += b in published or b in claimed_at
         if not cfg["batches"][str(b)]["dep"]:
             claims += 1
+            claimed_at[b] = at
             continue
         published[b] = at
         proof, dep = git(remote, "rev-parse", f"{commit}:proofs/p{b}", f"{commit}:deps/d{b}").split()
         require(proof == cfg["batches"][str(b)]["proof"], "proof bytes differ")
         stale += (b, dep) not in checked
         landings.append((b, subject.split(" by ")[1]))
-    return dict(published=published, duplicates=duplicates, stale=stale, outside=outside, claims=claims, writers=landings)
+    return dict(published=published, duplicates=duplicates, stale=stale, outside=outside, claims=claims, claimed_at=claimed_at, writers=landings)
 
 
 def bench(architecture, spec):
@@ -695,7 +699,10 @@ def bench(architecture, spec):
             Store(root / "queue.db", create=True).close()
             lean = dict(cfg, seed_objects=str(bare / "objects"))
             jobs = [(checker_main, (cfg, m, out)) for m in range(spec["machines"])] + [(publisher_main, (lean, out))]
-        jobs += [(lane_main, (cfg, k, out)) for k in range(len(cfg["lanes"]))]
+        if spec.get("absorb"):
+            jobs += [(checker_main, (cfg, k, out, lane)) for k, lane in enumerate(cfg["lanes"]) if lane]
+        else:
+            jobs += [(lane_main, (cfg, k, out)) for k in range(len(cfg["lanes"]))]
         jobs.append((external_main, (cfg, out)))
         procs = [ctx.Process(target=f, args=a, daemon=True) for f, a in jobs]
         for p in procs:
@@ -730,6 +737,7 @@ def summary(architecture, spec, reports, http, seen, wall, queue_bytes):
     from .landing_sim import percentile
 
     horizon = spec["horizon"]
+    ready = {b: t for lane in spec["lanes"] for t, b in lane}
     by_name = {r["name"]: r for r in reports}
     landers = [r for r in reports if r["name"][0] == "m" and architecture == "distributed" or r["name"] == "publisher"]
     total = {k: sum(r["tally"][k] for r in landers) for k in ("reads", "probes", "pushes", "races_external", "hangs", "write_refusals", "read_refusals", "lost_answers", "landings", "abandoned_groups", "gap_wait", "yield_wait")}
@@ -758,7 +766,7 @@ def summary(architecture, spec, reports, http, seen, wall, queue_bytes):
         restricted_p95=percentile(everything, 0.95),
         duplicates=seen["duplicates"], stale=seen["stale"], unconfirmed=len(set(seen["published"]) - claimed),
         false_claims=len(claimed - set(seen["published"])),
-        lane_landings=seen["claims"], lane_wait_p50=percentile([w for r in reports for w in r.get("lane_waits", [])], 0.5),
+        lane_landings=seen["claims"], lane_wait_p50=percentile([at - ready[b] for b, at in seen["claimed_at"].items()], 0.5),
         outside_pushes=seen["outside"], outside_retries=by_name["external"]["retries"],
         http=http["http"], http_refused=http["refused"], bytes_in=http["bytes_in"], bytes_out=http["bytes_out"],
         client_cpu_s=sum(r.get("cpu_s", 0) for r in reports), server_cpu_s=http["backend_cpu_s"],

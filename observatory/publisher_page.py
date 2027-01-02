@@ -15,12 +15,14 @@ RESULTS = ROOT / "benchmarks/publisher/results"
 REPORT = ROOT / "docs/SINGLE-PUBLISHER-REPORT.md"
 REPO = "https://github.com/skopf87/LTS-Performance-Observatory/blob/main/"
 NAMES = {
-    "distributed": "Distributed",
-    "distributed_keep": "Distributed, failed groups keep their checks",
+    "distributed": "Distributed, as today",
+    "distributed_keep": "Distributed, checks kept after a failed landing",
+    "distributed_split": "Distributed, checks kept, only touched batches planned again",
     "single_serial": "Single, serial planning, groups up to 12",
     "single_cap12": "Single, 4 planners, groups up to 12",
     "single": "Single, 4 planners, groups up to 32",
     "single_all": "Single, 4 planners, up to 32, also lands site claims",
+    "single_split": "Single, up to 32, only touched batches planned again",
 }
 SHORT = {"distributed": "Distributed", "single": "Single publisher", "single_all": "Single, also site claims", "single_cap12": "Single, groups up to 12"}
 THEMES = {
@@ -136,16 +138,17 @@ def bars(theme, rows, label):
 
 SENSITIVITY = [
     ("reference_rate", "Reference: 22 batches/h, 14 machines"),
-    ("busy_checkers", "Checkers always have work"),
-    ("machines_4", "Same, 4 machines"),
-    ("machines_20", "Same, 20 machines"),
+    ("rate_44", "44 batches/h"),
     ("rate_88", "88 batches/h"),
     ("rate_176", "176 batches/h"),
     ("group_max_8", "Groups of 8 at most"),
     ("group_max_16", "Groups of 16 at most"),
     ("plan_time_x0.5", "Planning takes half the time"),
     ("plan_time_x2", "Planning takes twice the time"),
+    ("plan_per_member_15", "Planning +15 s per batch"),
     ("plan_per_member_60", "Planning +60 s per batch"),
+    ("plan_holdout", "Planning times of the second run"),
+    ("no_touch", "No push touches another plan"),
     ("outside_45", "Other pushes every 45 s"),
     ("outside_180", "Other pushes every 180 s"),
     ("fetch_refusal_30", "30 % of reads refused"),
@@ -166,13 +169,13 @@ def figures(theme, d):
     rates = [r for r in (22, 44, 66, 88, 132, 176, 352)]
     late = {a: [c[f"long_{r}"][a]["late_batches_hour"] for r in rates] for a in SHOWN}
     top = max(max(v) for v in late.values())
-    machines = [1, 4, 10, 13, 14, 20]
+    machines = [4, 10, 13, 14, 20]
     busy = {a: [c[f"machines_{n}"][a]["batches_hour"] for n in machines] for a in SHOWN}
     diff = lambda case, arm="single": c[case][arm]["vs_distributed"]["published"]
     rows = [(name, diff(k)["mean"], *diff(k)["ci95"]) for k, name in SENSITIVITY]
     return {
         "saturation": lines(theme, rates, late, rate_ticks(top), "batches/h checked", "Checked batches per hour, 14 machines", "Batches landed per hour against batches checked per hour", ("everything lands", rates)),
-        "machines": lines(theme, machines, busy, rate_ticks(max(max(v) for v in busy.values())), "machines", "Checking machines that always have work", "Batches landed per hour against number of machines"),
+        "machines": lines(theme, machines, busy, rate_ticks(max(max(v) for v in busy.values())), "machines", "Machines in all, the publisher included", "Batches landed per hour against number of machines"),
         "sensitivity": forest(theme, rows, (-150, 100), (-150, -100, -50, 0, 50, 100), "Paired difference in landed batches, single publisher minus distributed", "Landed batches in 4 simulated hours, single publisher (up to 32) minus distributed"),
         "reads": bars(theme, [(SHORT[a], a if a in THEMES[theme] else "single", c["reference_rate"][a]["reads_per_batch_pooled"]) for a in ("distributed", "single_cap12", "single", "single_all")], "Git reads of main per landed batch"),
     }
@@ -184,7 +187,7 @@ OBSERVED = {
     "replay_53157679363": ("Reference run 53157679363", dict(groups=18, pushes=163, races=89, hangs=53, published=68)),
     "replay_53168461729": ("Holdout run 53168461729", dict(groups=21, pushes=100, races=56, hangs=20, published=90)),
 }
-GIT_CASES = dict(reference="22 batches/h", rate_88="88 batches/h", machines_4="4 machines", refusals="10 % reads and pushes refused", outage="300 s outage, 10 % lost answers", blackout="300 s everything refused")
+GIT_CASES = dict(reference="22 batches/h", rate_88="88 batches/h", refusals="10 % reads and pushes refused", outage="1,800 s outage, 10 % lost answers", blackout="300 s everything refused")
 
 
 def tables(d):
@@ -202,13 +205,15 @@ def tables(d):
         rows = []
         for a in names:
             e = c[case][a]
-            v = e.get("vs_distributed", {}).get("published")
-            rows.append([NAMES[a], num(e["published"]), ci(v) if v else "", num(e["groups_hour"]), num(e["reads_per_batch_pooled"]), num(e["reads"], 0), num(e["pushes"], 0), num(e["lost_checks"]), num(e["wait_p50"] / 60, 0) + " / " + num(e["wait_p95"] / 60, 0), num(e["restricted_wait"] / 60, 0), num(e["lane_wait_p50"] / 60, 0)])
+            v, k = (e.get(n, {}).get("published") for n in ("vs_distributed", "vs_keep"))
+            rows.append([NAMES[a], num(e["published"]), ci(v) if v else "", ci(k) if k else "", num(e["groups_hour"]), num(e["reads_per_batch_pooled"]), num(e["reads"], 0), num(e["pushes"], 0), num(e["lost_checks"]), num(e["wait_p50"] / 60, 0) + " / " + num(e["wait_p95"] / 60, 0), num(e["restricted_wait"] / 60, 0), num(e["lane_wait_p50"] / 60, 0)])
         return rows
 
-    head = ["Architecture", "Batches landed in 4 h", "Difference [95 %]", "Group landings/h", "Reads per batch", "Reads", "Pushes", "Checks lost", "Wait P50 / P95, min", "Mean wait incl. open, min", "Site lane wait P50, min"]
+    head = ["Architecture", "Batches landed", "Against today [95 %]", "Against checks kept [95 %]", "Group landings/h", "Reads per batch", "Reads", "Pushes", "Checks lost", "Wait P50 / P95, min", "Mean wait incl. open, min", "Site lane wait P50, min"]
     every = ("distributed", "distributed_keep", "single_serial", "single_cap12", "single", "single_all")
-    out["reference"] = (head, arms("reference_rate", every))
+    out["reference"] = (head, arms("reference_rate", every + ("distributed_split", "single_split")))
+    out["long"] = (head, arms("long_22", every))
+    out["long44"] = (head, arms("long_44", every))
     out["busy"] = (head, arms("busy_checkers", every))
     rows = []
     for r in (22, 44, 66, 88, 132, 176, 352):
@@ -218,7 +223,18 @@ def tables(d):
             rows.append([r, NAMES[a], num(e["late_batches_hour"]), num(big["late_batches_hour"]) if big and a != "single_cap12" else "", signed(e["queue_growth_hour"]), num(100 * e["landing_busy"], 0) + " %", num(e["reads_per_batch_pooled"])])
     out["saturation"] = (["Checked/h", "Architecture", "Landed/h, hours 6–12", "Same, groups up to 64", "Backlog growth per hour", "Landing machine busy", "Reads per batch"], rows)
     rows = []
-    for k, name in SENSITIVITY + [(f"group_wait_{w}", f"Group waits {w} s") for w in (0, 30, 60, 120, 300, 900)] + [(f"blackout_{s}", f"Everything refused for {s} s") for s in (60, 180, 300)] + [(f"outage_{s}", f"Outage {s} s") for s in (60, 180)] + [(f"{x}_refusal_10", f"10 % of {y} refused") for x, y in (("fetch", "reads"), ("push", "pushes"))] + [("group_max_1", "Groups of 1"), ("group_max_4", "Groups of 4 at most"), ("group_max_32", "Groups of 32 at most"), ("lanes_fixed", "Site lanes do not react to our pushes"), ("no_outside", "No other pushes at all"), ("handoff_30", "Handoff takes 30 s, checkers always have work")]:
+    for s in (0, 5, 10, 15, 20, 30, 45, 60):
+        e = c[f"long_22_member_{s}" if s else "long_22"]
+        rows.append([s, num(e["distributed"]["published"])] + [ci(e[a]["vs_distributed"]["published"]) for a in ("single_cap12", "single", "single_all")] + [ci(e["single"]["vs_keep"]["published"])])
+    out["member"] = (["Planning, s per batch in the group", "Distributed, batches in 12 h", "Single ≤ 12", "Single ≤ 32", "Single ≤ 32 with site claims", "Single ≤ 32 against checks kept"], rows)
+    rows = []
+    for s in (0, 300, 1800, 7200):
+        for a in ("distributed", "distributed_keep", "single", "single_all"):
+            e = c[f"long_outage_{s}" if s else "long_22"][a]
+            rows.append([f"{s:,}", NAMES[a], num(e["published"]), num(e["wait_p50"] / 60, 0), num(e["wait_p95"] / 60, 0), num(e["restricted_wait"] / 60, 0), num(e["lost_checks"])])
+    out["outage"] = (["Outage, s", "Architecture", "Batches landed in 12 h", "Wait P50, min", "Wait P95, min", "Mean wait incl. open, min", "Checks lost"], rows)
+    rows = []
+    for k, name in SENSITIVITY + [(f"machines_{n}", f"Checkers always have work, {n} machines") for n in (4, 10, 13, 14, 20)] + [(f"group_wait_{w}", f"Group waits {w} s") for w in (0, 30, 60, 120, 300, 900)] + [(f"blackout_{s}", f"Everything refused for {s} s") for s in (60, 180, 300)] + [(f"outage_{s}", f"Outage {s} s") for s in (60, 180)] + [(f"{x}_refusal_10", f"10 % of {y} refused") for x, y in (("fetch", "reads"), ("push", "pushes"))] + [(f"plan_per_member_{s}", f"Planning +{s} s per batch") for s in (5, 10, 20, 30, 45)] + [("plan_time_x0.1", "Planning takes a tenth of the time"), ("plan_time_x0.25", "Planning takes a quarter of the time"), ("short_push", "Pushes answered within 30 s"), ("group_max_1", "Groups of 1"), ("group_max_4", "Groups of 4 at most"), ("group_max_32", "Groups of 32 at most"), ("lanes_fixed", "Site lanes do not react to our pushes"), ("no_outside", "No other pushes at all"), ("handoff_30", "Handoff takes 30 s, checkers always have work")]:
         v = c[k]
         rows.append([name, num(v["distributed"]["published"])] + [ci(v[a]["vs_distributed"]["published"]) for a in ("single_cap12", "single", "single_all")] + [num(v["distributed"]["reads_per_batch_pooled"]) + " → " + num(v["single"]["reads_per_batch_pooled"])])
     out["screening"] = (["Scenario", "Distributed, batches", "Single ≤ 12", "Single ≤ 32", "Single ≤ 32 with site claims", "Reads per batch"], rows)
@@ -226,8 +242,8 @@ def tables(d):
     for case, name in GIT_CASES.items():
         for a, e in g[case]["arms"].items():
             v = e["vs_distributed"].get("published")
-            rows.append([name, NAMES[a], len(g[case]["seeds"]), num(e["git"]["published"]), ci(v) if v else "", num(e["reads_per_batch_pooled"]), num(e["git"]["races"]), num(e["model"]["published"]), ci(e["model_minus_git"]["published"]), sum(e["safety"].values())])
-    out["git"] = (["Scenario", "Architecture", "Pairs", "Batches landed in 2 h", "Difference [95 %]", "Reads per batch", "Lost races", "Model, same seeds", "Model minus Git [95 %]", "Safety violations"], rows)
+            rows.append([name, NAMES[a], len(g[case]["seeds"]), num(e["git"]["published"]), ci(v) if v else "", ci(e["vs_keep"]["published"]) if e["vs_keep"] else "", num(e["reads_per_batch_pooled"]), num(e["git"]["races"]), num(e["model"]["published"]), ci(e["model_minus_git"]["published"]), sum(e["safety"].values())])
+    out["git"] = (["Scenario", "Architecture", "Pairs", "Batches landed in 4 h", "Against today [95 %]", "Against checks kept [95 %]", "Reads per batch", "Lost races", "Model, same seeds", "Model minus Git [95 %]", "Safety violations"], rows)
     rows = []
     for a, e in g["reference"]["arms"].items():
         k = e["cost"]
@@ -273,10 +289,10 @@ def page(d):
         f'<p><a href="{REPO}docs/SINGLE-PUBLISHER-REPORT.md">Full report</a> · <a href="{REPO}benchmarks/publisher/README.md">Raw data and reproduction</a></p>',
         '<section id="observed"><span class="kind">Historical observation</span><h2>What two real runs did, and how close the model comes</h2><p>Observed numbers come from job logs. The model saw service times of the reference run only.</p>', as_html(t["backtest"]), "</section>",
         '<section id="model"><span class="kind">Simulation</span><h2>Landed batches by load</h2><p>Simulated 12-hour runs, second half, 200 paired seeds. Simulated hours, not production.</p>', f["saturation"], fold("saturation", "Table: saturation"),
-        "<h2>When checkers always have work</h2><p>A distributed machine stops checking while it lands. Simulated 4-hour runs.</p>", f["machines"], fold("busy", "Table: 14 machines that always have work"),
+        "<h2>Upper bound: checkers always have work</h2><p>A distributed machine stops checking while it lands. Supply was about 22 batches per hour in the real run, so this is a bound, not a forecast. Simulated 4-hour runs, same number of machines in both architectures.</p>", f["machines"], fold("busy", "Table: 14 machines that always have work"),
         "<h2>What the answer depends on</h2><p>Difference in landed batches over 4 simulated hours, mean and 95 % interval over 200 paired seeds.</p>", f["sensitivity"], fold("screening", "Table: every screened scenario"),
-        "<h2>Git reads per landed batch</h2><p>22 batches per hour, 14 machines.</p>", f["reads"], fold("reference", "Table: reference load"), "</section>",
-        '<section id="git"><span class="kind">Local Git measurement</span><h2>Real Git processes against a local server</h2><p>Every machine is a process with its own clone. Waiting is compressed 60 times, so only counts are results, not speed. No traffic left the test machine.</p>', as_html(t["git"]), fold("cost", "Table: measured cost of one 2-hour run, reference load"), "</section>",
+        "<h2>Git reads per landed batch</h2><p>22 batches per hour, 14 machines.</p>", f["reads"], fold("reference", "Table: reference load"), fold("member", "Table: if planning takes longer for larger groups"), fold("outage", "Table: outages"), "</section>",
+        '<section id="git"><span class="kind">Local Git measurement</span><h2>Real Git processes against a local server</h2><p>Every machine is a process with its own clone. Waiting is compressed 60 times, so only counts are results, not speed. No traffic left the test machine.</p>', as_html(t["git"]), fold("cost", "Table: measured cost of one 4-hour run, reference load"), "</section>",
         '</main><div id="tip" role="status"></div><script>', SCRIPT, "</script></body></html>",
     ]
     return "".join(parts)

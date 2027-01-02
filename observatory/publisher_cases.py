@@ -18,6 +18,8 @@ ARMS = {
     "single": ("single", dict(rules=replace(UPSTREAM, group_max=32, group_wait=300), planners=4)),
     "single_split": ("single", dict(rules=replace(UPSTREAM, group_max=32, group_wait=300, split=True), planners=4)),
     "single_all": ("single", dict(rules=replace(UPSTREAM, group_max=32, group_wait=300), planners=4, absorb=True)),
+    # Proposed for a pilot: as single_all, but a touched batch leaves the group instead of stopping it.
+    "single_all_split": ("single", dict(rules=replace(UPSTREAM, group_max=32, group_wait=300, split=True), planners=4, absorb=True)),
 }
 
 
@@ -50,7 +52,7 @@ def bench_spec(plan, world, times, arm, seed, scale, recheck, case=""):
             touch=world.touch, blackouts=world.blackouts, hangs=world.hangs, read_refusal=world.read_refusal, write_refusal=world.write_refusal,
             write_hang=world.write_hang, lost_answer=world.lost_answer, outage=world.outage,
         ),
-        times=asdict(times), rules=asdict(rules), planners=options.get("planners", 0), scale=scale, seed=seed, recheck=recheck, case=case,
+        times=asdict(times), rules=asdict(rules), planners=options.get("planners", 0), absorb=options.get("absorb", False), scale=scale, seed=seed, recheck=recheck, case=case,
     )
 
 

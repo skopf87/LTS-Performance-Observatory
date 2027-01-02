@@ -276,6 +276,8 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
                 if m == 0 and down():
                     yield back_at - clock.now
                     continue
+                if not group:  # emptied by a crash while it waited
+                    continue
                 members = [group.popleft() for _ in range(min(len(group), rules.group_max))]
                 whole = list(members)
                 ok = yield from land(m, members)

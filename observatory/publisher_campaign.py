@@ -20,7 +20,7 @@ from .publisher_cases import ARMS, bench_spec, same_machines
 from .publisher_experiments import model, paired
 
 HORIZON, SCALE = 4 * 3600, 60
-BENCH_ARMS = ("distributed", "distributed_keep", "single_serial", "single_cap12", "single")
+BENCH_ARMS = ("distributed", "distributed_keep", "single_cap12", "single", "single_all_split")
 CASES = {
     "reference": dict(rate=22),
     "rate_88": dict(rate=88),

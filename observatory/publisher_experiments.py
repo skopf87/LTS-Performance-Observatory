@@ -21,7 +21,7 @@ from .landing_sim import simulate
 from .publisher_cases import ARMS, same_machines
 
 OUT = DATA.parent / "results"
-MAIN = ("distributed", "distributed_keep", "single_serial", "single_cap12", "single", "single_all")
+MAIN = ("distributed", "distributed_keep", "single_serial", "single_cap12", "single", "single_all", "single_all_split")
 SPLIT = ("distributed_split", "single_split")
 METRICS = (
     "arrived", "published", "batches_hour", "groups", "groups_hour", "group_mean", "reads", "reads_per_batch", "reads_per_landing",
@@ -58,14 +58,14 @@ def cases():
         c[f"rate_{r}"] = (dict(rate=r), {}, {}, MAIN)
     # Longer runs for the question whether a backlog settles. 64: groups no run has shown yet.
     for r in (22, 44, 66, 88, 132, 176, 352):
-        c[f"long_{r}"] = (dict(rate=r, horizon=12 * HOUR), {}, {}, MAIN)
-        c[f"long_{r}_max64"] = (dict(rate=r, horizon=12 * HOUR), {}, dict(group_max=64), ("single_cap12", "single", "single_all"))
+        c[f"long_{r}"] = (dict(rate=r, horizon=12 * HOUR), {}, {}, MAIN + (SPLIT if r == 22 else ()))
+        c[f"long_{r}_max64"] = (dict(rate=r, horizon=12 * HOUR), {}, dict(group_max=64), ("single_cap12", "single", "single_all", "single_all_split"))
     # What the answer depends on.
     for f in (0.1, 0.25, 0.5, 2):
         c[f"plan_time_x{f}"] = (dict(rate=22), dict(plan_scale=f), {}, MAIN)
     for s in (5, 10, 15, 20, 30, 45, 60):
         c[f"plan_per_member_{s}"] = (dict(rate=22), dict(plan_member=s), {}, MAIN)
-        c[f"long_22_member_{s}"] = (dict(rate=22, horizon=12 * HOUR), dict(plan_member=s), {}, MAIN)
+        c[f"long_22_member_{s}"] = (dict(rate=22, horizon=12 * HOUR), dict(plan_member=s), {}, MAIN + SPLIT)
     c["plan_holdout"] = (dict(rate=22), dict(plan_holdout=True), {}, MAIN)
     for s in (300, 1800, 7200):
         c[f"long_outage_{s}"] = (dict(rate=22, horizon=12 * HOUR, outage=(4 * HOUR, 4 * HOUR + s)), {}, {}, MAIN)

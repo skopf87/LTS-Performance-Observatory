@@ -1,0 +1,26 @@
+name: Phase 15 publisher trace replay
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - observatory/publisher_replay.py
+      - benchmarks/publisher/**
+      - .github/workflows/phase15.yml
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir -p /tmp/publisher-results
+          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups -- python -m observatory.publisher_replay benchmarks/publisher/trace-53157679363.json /tmp/publisher-results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase15-publisher-replay
+          path: /tmp/publisher-results/

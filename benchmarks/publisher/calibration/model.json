@@ -445,7 +445,8 @@
   "hang_share_outside": 0.094,
   "touch_share": 0.0777,
   "touch_per_member": 0.0167,
-  "outside_lane_share": 0.4898,
+  "lane_share_of_pushes": 0.4898,
+  "lane_share": 0.2428,
   "write_refusal": 0.0123
  },
  "work_per_batch_s": 1022,

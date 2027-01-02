@@ -129,6 +129,17 @@ def plan_slope(shards, rows):
     return dict(groups=len(pairs), sizes=sorted(x for x, _ in pairs), seconds_per_member=round(fit(pairs), 1), ci95=[round(draws[50], 1), round(draws[1949], 1)])
 
 
+def lane_share(shards, rows, share):
+    """Site lanes among all changes of main that were not our groups: API merges are never theirs."""
+    a, b = window(shards)
+    rows = [r for r in rows if a <= r["t"] <= b]
+    own = [e["t"] for es in shards.values() for e in es if e["type"] == "group_result" and e["merged"]]
+    mine = {min((r for r in rows if r["kind"] == "push"), key=lambda r: abs(r["t"] - t))["after"] for t in own}
+    others = [r for r in rows if r["after"] not in mine]
+    lanes = sum(1 if r["class"] == "site" else share if r["class"] is None else 0 for r in others if r["kind"] == "push")
+    return lanes / len(others)
+
+
 def derive(run=REFERENCE):
     shards, rows = load(run), pushes()
     a, b = window(shards)
@@ -202,7 +213,9 @@ def derive(run=REFERENCE):
             plan_bounds=plans, plan=[round(max(1.0, (x + y) / 2 - 2 * usual)) for x, y in plans], plan_slope=plan_slope(shards, rows),
             replan=sorted(round(max(1.0, d - usual), 1) for d in replan),
             hang_periods=[[round(x - a), round(y - a)] for x, y in periods], hang_share_outside=round(hang_p, 4),
-            touch_share=round(replanned / moved, 4), touch_per_member=round(touch_per_member(shards), 4), outside_lane_share=round(known.count("site") / len(known), 4),
+            touch_share=round(replanned / moved, 4), touch_per_member=round(touch_per_member(shards), 4), 
+            # Among Git pushes of a known kind, and among all outside changes, API merges included.
+            lane_share_of_pushes=round(known.count("site") / len(known), 4), lane_share=round(lane_share(shards, rows, known.count("site") / len(known)), 4),
             write_refusal=round(sum(e["class"] in ("http_429", "http_5xx") for e in refused) / (len(refused) + len(landed)), 4),
         ),
         work_per_batch_s=round(active / accepted),
@@ -260,7 +273,7 @@ def replay(run, seed, model, lanes="reactive"):
         elif r["class"] == "site":
             kind = LANE
         else:
-            kind = LANE if rng.random() < model["reconstructed"]["outside_lane_share"] else MERGER
+            kind = LANE if rng.random() < model["reconstructed"]["lane_share_of_pushes"] else MERGER
         outside.append((r["t"] - a, kind))
     arrivals, seen = [], set()
     for m, es in shards.items():
@@ -269,7 +282,7 @@ def replay(run, seed, model, lanes="reactive"):
                 seen.add(e["pr"])
                 arrivals.append((e["t"] - a, m, e["pr"]))
     hangs = tuple((x - a, y - a) for x, y in hang_periods(shards, rows))
-    world = World(tuple(sorted(outside)), model["reconstructed"]["touch_per_member"], hangs, write_hang=model["reconstructed"]["hang_share_outside"], write_refusal=model["reconstructed"]["write_refusal"])
+    world = World(tuple(sorted(outside)), touch=model["reconstructed"]["touch_per_member"], hangs=hangs, write_hang=model["reconstructed"]["hang_share_outside"], write_refusal=model["reconstructed"]["write_refusal"])
     if lanes == "reactive":
         world = react(world, rng)
     # The loop ends 200 minutes after its start; 1,200 s later a refused read ends the landing at once.
@@ -287,12 +300,13 @@ def react(world, rng, count=7, ahead=150):
     return replace(world, external=tuple(e for e in world.external if e[1] != LANE), lanes=tuple(map(tuple, claims)))
 
 
-def synthetic(seed, model, *, machines=14, horizon=4 * 3600, outside_gap=93.0, rate=None, hangs="periods", lanes="reactive", **world):
+def synthetic(seed, model, *, machines=14, horizon=4 * 3600, outside_gap=93.0, rate=None, hangs="periods", lanes="reactive", lane_share=None, **world):
     """Random world. rate: checked batches per hour in total; None: checkers always have work."""
     rng = lambda what: random.Random(f"{what}:{seed}")
     r, o = model["reconstructed"], rng("outside")
+    share = r["lane_share"] if lane_share is None else lane_share
     outside = tuple(
-        (t, LANE if o.random() < r["outside_lane_share"] else MERGER)
+        (t, LANE if o.random() < share else MERGER)
         for t in poisson(rng("outside-times"), outside_gap, horizon)
     ) if outside_gap else ()
     if hangs == "periods":  # same number and lengths per hour as the reference run, random places

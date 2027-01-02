@@ -1,3 +1,5 @@
+import csv
+import gzip
 import json
 import random
 import subprocess
@@ -5,7 +7,7 @@ import sys
 import unittest
 from dataclasses import replace
 
-from observatory import landing_model, landing_sim, publisher_campaign, publisher_experiments
+from observatory import landing_model, landing_sim, publisher_campaign, publisher_experiments, publisher_page
 from observatory.landing_policy import Rules, Tally, landing
 from observatory.landing_sim import LANE, Plan, Times, View, World, simulate
 from observatory.publisher_cases import ARMS, bench_spec
@@ -124,6 +126,27 @@ class Model(unittest.TestCase):
         self.assertEqual(made, 5)  # the end of the first read, not of the one after the gap
         self.assertGreater(pushed, 150)
 
+    def test_the_replay_keeps_each_runs_own_periods_without_answers(self):
+        m = publisher_experiments.model()
+        for run in (53157679363, 53168461729):
+            _, world = landing_model.replay(run, 1, m)
+            self.assertTrue(world.hangs and all(a < b for a, b in world.hangs))
+            self.assertIs(world.touch_claims, False)
+
+    def test_synthetic_worlds_hold_as_many_site_claims_as_were_observed(self):
+        # Between the two runs' reconstructed 10.0 and 7.9 per hour and a tenth more; API merges are no lanes.
+        m = publisher_experiments.model()
+        claims = [len(c) for s in range(40) for c in landing_model.synthetic(s, m, rate=22, horizon=12 * 3600)[1].lanes]
+        self.assertTrue(7.9 < sum(claims) / 40 / 12 < 11, sum(claims) / 40 / 12)
+
+    def test_every_site_claim_lands_once_whoever_takes_it(self):
+        claims = tuple((300.0 * i + 50 * k, 900.0 * i + 1700 + 50 * k) for k in range(3) for i in (1,))
+        for name, (architecture, options) in ARMS.items():
+            for plan in (Plan(3, 5 * 3600, arrivals=arrivals(9)), Plan(3, 5 * 3600, checks=(((300, True),) * 20,) * 3)):
+                with self.subTest(arm=name, busy=bool(plan.checks)):
+                    r = simulate(architecture, plan, World((), lanes=claims, outage=(1200, 1500)), FAST, 1, **options)
+                    self.assertEqual(r["lane_landings"], 6)
+
     def test_claims_are_touched_only_when_asked(self):
         for claims, want in ((False, [1]), (True, [1, ("claim", 0, 5)])):
             clock = landing_sim.Clock()
@@ -143,6 +166,21 @@ class Model(unittest.TestCase):
         self.assertEqual((a["published"], a["groups"], a["pushes"]), (b["published"], b["groups"], b["pushes"]))
 
 
+class Results(unittest.TestCase):
+    def test_page_figures_and_report_tables_match_the_stored_results(self):
+        for path, body in publisher_page.outputs().items():
+            with self.subTest(path=path.name):
+                self.assertTrue(path.read_text() == body, "run python -m observatory.publisher_page")
+
+    def test_stored_trials_are_what_the_code_gives(self):
+        with gzip.open(publisher_experiments.OUT / "cases-trials.csv.gz", "rt", newline="") as f:
+            rows = [r for i, r in enumerate(csv.DictReader(f)) if i % 4001 == 0]
+        for row in rows:
+            made = publisher_experiments.one((row["case"], row["arm"], int(row["seed"])))
+            for k in ("published", "groups", "reads", "pushes", "restricted_wait"):
+                self.assertAlmostEqual(float(row[k]), made[k], 2, (row["case"], row["arm"], row["seed"], k))
+
+
 class RealGit(unittest.TestCase):
     """Small runs with real processes; the campaign itself runs in its own workflow."""
 
@@ -154,12 +192,15 @@ class RealGit(unittest.TestCase):
         return bench_spec(plan, World(external, touch=0.1, lanes=((200.0, 700.0),), **world), FAST, arm, 1, 100, 20)
 
     def test_both_architectures_publish_each_batch_once(self):
-        for arm, world in (("distributed", dict(outage=(250, 500))), ("single", dict(outage=(500, 700), lost_answer=0.3)), ("single_all_split", dict(write_refusal=0.2, read_refusal=0.2)), ("distributed_split", {})):
+        for arm, world in (("distributed", dict(outage=(250, 500))), ("single", dict(outage=(500, 700), lost_answer=0.3)), ("single_all_split", dict(write_refusal=0.2, read_refusal=0.2)), ("distributed_split", {}), ("distributed_all", dict(outage=(250, 500)))):
             with self.subTest(arm=arm):
                 r = bench(*self.spec(arm, **world))
                 self.assertEqual([r[k] for k in publisher_campaign.SAFETY], [0, 0, 0, 0])
                 self.assertGreater(r["published"], 0)
                 self.assertEqual(r["arrived"], 12)
+                self.assertLessEqual(r["lane_landings"], 2)
+                if "all" in arm:
+                    self.assertGreater(r["lane_landings"], 0)
 
     def test_the_audit_sees_duplicates_and_stale_checks(self):
         """Negative control: the audit must fail on a history that breaks both rules."""

@@ -25,6 +25,11 @@ def touches(push, batch, p):
     return zlib.crc32(f"{push}/{batch}".encode()) / 2**32 < p
 
 
+def claim_home(lane, i, machines):
+    """The shard that takes the i-th claim of a site lane when the shards land them too."""
+    return (lane + 7 * i) % machines
+
+
 class Clock:
     """Smallest useful process kernel: generators yield a delay or an Event."""
 
@@ -83,7 +88,6 @@ class Times:
 class World:
     external: tuple  # (time, kind) of every other writer's push, sorted
     touch: float = 0.0  # chance that one push touches what the plan of one batch read
-    touch_claims: bool = False  # site claims too? Not observed; the Git benchmark's claims read nothing
     hangs: tuple = ()  # (start, end): GitHub answers no push
     read_refusal: float = 0.0
     write_refusal: float = 0.0
@@ -92,6 +96,7 @@ class World:
     lost_answer: float = 0.0
     outage: tuple = ()  # (start, end): the publisher, or shard 0, is down
     lanes: tuple = ()  # per outside site lane: times at which a claim is ready to land
+    touch_claims: bool = False  # site claims too? Not observed; the Git benchmark's claims read nothing
 
 
 class Main:
@@ -210,7 +215,8 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
     planners (publisher only): 0 plans each group when its landing starts, as an upstream
     shard does, so planning blocks the only writer. n > 0 plans up to n groups beside the
     landing (the 14 shards together plan 14); pushes stay strictly one at a time.
-    absorb (publisher only): the site lanes hand their claims to the same publisher.
+    absorb: the site lanes do not land. They hand their claims to the publisher, or one by one to
+    the shards, which put them into their groups.
     """
     clock = Clock()
     main = Main(clock, world, seed)
@@ -247,7 +253,7 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
     def forget(members, requeue):
         """A group given up without `keep`: its checks are gone and are made again."""
         nonlocal lost, rechecks
-        lost += len(members)
+        lost += sum(not isinstance(b, tuple) for b in members)
         for b in members:
             del checked[b]
             rechecks += bool(requeue(b))
@@ -256,6 +262,7 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
         rng = [rng_for("land", m) for m in range(plan.machines)]
         queues = [deque() for _ in range(plan.machines)]
         bells = [Event(clock) for _ in range(plan.machines)]
+        inbox = [[] for _ in range(plan.machines)]
 
         def land(m, members):
             start = clock.now
@@ -305,6 +312,9 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
 
         def arrive(m, b):
             accept(b)
+            if plan.checks:  # a claim for a shard that is checking or landing: taken at its next look
+                inbox[m].append(b)
+                return
             queues[m].append(b)
             bells[m].fire()
 
@@ -314,6 +324,9 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
             took_by = {}
 
             def again(b):
+                if isinstance(b, tuple):  # a claim waits with its lane, nothing is checked again
+                    arrive(m, b)
+                    return False
                 heapq.heappush(retry, (max(clock.now, checked_at[b] - took_by[b] + rules.retry_after), b))
                 return True
 
@@ -341,6 +354,10 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
                     accept(b)
                     group.append(b)
                     since = clock.now if since is None else since
+                if inbox[m]:
+                    since = min(checked[b] for b in inbox[m]) if since is None else since
+                    group += inbox[m]
+                    inbox[m] = []
                 if group and (len(group) >= rules.group_max or clock.now - since >= rules.group_wait):
                     members, group, since = group, [], None
                     whole = list(members)
@@ -469,9 +486,9 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
                     break
 
     for k, claims in enumerate(world.lanes):
-        if absorb and architecture == "single":
-            for t in claims:
-                clock.at(t + times.handoff, arrive, k, ("claim", k, t))
+        if absorb:
+            for i, t in enumerate(claims):
+                clock.at(t + times.handoff, arrive, claim_home(k, i, plan.machines), ("claim", k, t))
         else:
             clock.spawn(site_lane(k, claims))
     for t, m, b in plan.arrivals:
@@ -503,6 +520,7 @@ def simulate(architecture, plan, world, times, seed=0, rules=Rules(), planners=0
         lane_landings=len(lane_waits), lane_reads=lane_tally.reads, lane_pushes=lane_tally.pushes,
         lane_wait_p50=percentile(lane_waits, 0.5), lane_wait_p95=percentile(lane_waits, 0.95),
         queue_end=len(first_checked) - len(done),
+        backlog_hourly=[sum(t <= 3600 * i for t in first_checked.values()) - sum(t <= 3600 * i for t in done.values()) for i in range(1, int(hours) + 1)],
         # Second half only, free of the empty start: does the backlog still grow, and how much gets through?
         queue_growth_hour=(sum(t > h / 2 for t in first_checked.values()) - sum(t > h / 2 for t in done.values())) / (hours / 2),
         late_batches_hour=sum(t > h / 2 for t in done.values()) / (hours / 2),

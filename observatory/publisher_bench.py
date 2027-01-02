@@ -31,7 +31,7 @@ from urllib.parse import urlsplit
 
 from .landing_lab import Backend, require, run
 from .landing_policy import Rules, Tally, landing
-from .landing_sim import LANE, MERGER, View, inside, touches
+from .landing_sim import LANE, MERGER, View, claim_home, inside, touches
 from .publisher_store import Store
 
 FILLER = 400
@@ -336,6 +336,10 @@ def shard_main(cfg, m, out):
     me = Machine(cfg, f"m{m}")
     rules = Rules(**cfg["rules"])
     mine = [(t, b) for t, s, b in cfg["arrivals"] if s == m]
+    if cfg["absorb"]:  # the site lanes' claims, one by one, as in the simulation
+        mine += [(t + cfg["times"]["handoff"], b) for k, lane in enumerate(cfg["lanes"]) for i, (t, b) in enumerate(lane) if claim_home(k, i, cfg["machines"]) == m]
+        mine.sort()
+    checks = lambda batches: [b for b in batches if cfg["batches"][str(b)]["dep"]]
     again, group, done, tips = [], [], [], []
     outage = cfg["world"]["outage"] if m == 0 else None
     me.crash_at = outage[0] if outage else None
@@ -344,7 +348,7 @@ def shard_main(cfg, m, out):
     def forget(batches):
         """Their checks are gone; upstream's retry time counts from the start of the check."""
         nonlocal lost
-        lost += len(batches)
+        lost += len(checks(batches))
         for b in batches:
             me.deps.pop(b, None)
             again.append((max(me.now(), checked_at[b] - cfg["recheck"] + rules.retry_after) + cfg["recheck"], b))
@@ -361,7 +365,8 @@ def shard_main(cfg, m, out):
         for source in (mine, again):
             while source and source[0][0] <= now:
                 b = source.pop(0)[1]
-                me.deps.setdefault(b, cfg["batches"][str(b)]["dep"])
+                if checks([b]):
+                    me.deps.setdefault(b, cfg["batches"][str(b)]["dep"])
                 group.append((now, b))
                 checked_at[b] = now
         if me.crash_at is not None and now >= me.crash_at:  # down between two landings
@@ -401,7 +406,7 @@ def shard_main(cfg, m, out):
             group = [(now, b) for b in members] + group
         else:
             forget(members)
-    out.put(me.report(done=done, lost=lost))
+    out.put(me.report(done=checks(done), lost=lost))
 
 
 def checker_main(cfg, m, out, work=None):
@@ -706,7 +711,7 @@ def bench(architecture, spec):
             lean = dict(cfg, seed_objects=str(bare / "objects"))
             jobs = [(checker_main, (cfg, m, out)) for m in range(spec["machines"])] + [(publisher_main, (lean, out))]
         if spec.get("absorb"):
-            jobs += [(checker_main, (cfg, k, out, lane)) for k, lane in enumerate(cfg["lanes"]) if lane]
+            jobs += [] if architecture == "distributed" else [(checker_main, (cfg, k, out, lane)) for k, lane in enumerate(cfg["lanes"]) if lane]
         else:
             jobs += [(lane_main, (cfg, k, out)) for k in range(len(cfg["lanes"]))]
         jobs.append((external_main, (cfg, out)))

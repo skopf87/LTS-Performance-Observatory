@@ -2,7 +2,7 @@ name: Phase 15 local publisher handoff
 on:
   workflow_dispatch:
   push:
-    branches: [main, claude/project-thread-e5wtds]
+    branches: [main]
     paths:
       - observatory/publisher_handoff.py
       - observatory/publisher_store.py

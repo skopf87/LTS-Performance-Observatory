@@ -20,7 +20,7 @@ from .publisher_cases import ARMS, bench_spec, same_machines
 from .publisher_experiments import model, paired
 
 HORIZON, SCALE = 4 * 3600, 60
-BENCH_ARMS = ("distributed", "distributed_keep", "single_cap12", "single", "single_all_split")
+BENCH_ARMS = ("distributed", "distributed_all", "single_cap12", "single", "single_all_split")
 CASES = {
     "reference": dict(rate=22),
     "rate_88": dict(rate=88),
@@ -70,14 +70,14 @@ def collect(rows):
             if not by_seed:
                 continue
             sim = {s: modelled(case, arm, s, m, by_seed[s]["horizon"]) for s in seeds}
-            e = dict(git={}, model={}, model_minus_git={}, vs_distributed={}, vs_keep={})
+            e = dict(git={}, model={}, model_minus_git={}, vs_distributed={}, vs_all={})
             for k in COMPARED:
                 real, made = [by_seed[s][k] for s in seeds], [sim[s][k] for s in seeds]
                 if None in real + made:
                     continue
                 e["git"][k], e["model"][k] = statistics.mean(real), statistics.mean(made)
                 e["model_minus_git"][k] = paired({s: sim[s] for s in seeds}, by_seed, k)
-                for name, base in (("vs_distributed", "distributed"), ("vs_keep", "distributed_keep")):
+                for name, base in (("vs_distributed", "distributed"), ("vs_all", "distributed_all")):
                     if arm not in ("distributed", base):
                         e[name][k] = paired(by_seed, cell[base], k)
             done = sum(by_seed[s]["published"] for s in seeds)
